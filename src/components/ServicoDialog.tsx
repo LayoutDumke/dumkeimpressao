@@ -140,10 +140,9 @@ export function ServicoDialog({
         const ext = arquivo.name.split(".").pop()?.toLowerCase() ?? "dat";
         const caminho = `${crypto.randomUUID()}.${ext}`;
         const { error } = await supabase.storage.from("artes").upload(caminho, arquivo, {
-          contentType: arquivo.type || undefined,
+          contentType: arquivo.type || "application/octet-stream",
         });
-        if (error) throw new Error("Falha ao enviar a arte");
-        arte_path = caminho;
+
       }
 
       const payload = {

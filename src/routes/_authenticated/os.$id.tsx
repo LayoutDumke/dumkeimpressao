@@ -115,7 +115,7 @@ function OrdemServico() {
         <ul className="mt-4 space-y-3">
           {(historico ?? []).map((h) => (
             <li key={h.id} className="border-l-2 border-border pl-4 text-sm">
-              <p className="font-medium">{h.descricao ?? h.acao}</p>
+              <p className="font-medium">{h.detalhe ?? h.acao}</p>
               <p className="num text-xs text-muted-foreground">
                 {new Date(h.created_at).toLocaleString("pt-BR")}
               </p>

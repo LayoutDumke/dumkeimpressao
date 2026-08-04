@@ -162,11 +162,11 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
     mutationFn: async () => {
       const r = texto.safeParse(nome);
       if (!r.success) throw new Error(r.error.issues[0]!.message);
-      const payload =
+      const extraValor = extra.trim() || null;
+      const { error } =
         tabela === "maquinas"
-          ? { nome: r.data, modelo: extra.trim() || null }
-          : { nome: r.data, funcao: extra.trim() || null };
-      const { error } = await supabase.from(tabela).insert(payload);
+          ? await supabase.from("maquinas").insert({ nome: r.data, descricao: extraValor })
+          : await supabase.from("operadores").insert({ nome: r.data, telefone: extraValor });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -186,7 +186,7 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
           <Input id="s-nome" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="s-extra">{tabela === "maquinas" ? "Modelo" : "Função"}</Label>
+          <Label htmlFor="s-extra">{tabela === "maquinas" ? "Descrição" : "Telefone"}</Label>
           <Input id="s-extra" value={extra} maxLength={120} onChange={(e) => setExtra(e.target.value)} />
         </div>
         <div className="flex items-end">
@@ -202,7 +202,7 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
           <thead>
             <tr className="border-b border-border text-left">
               <th className="label-caps px-4 py-3">Nome</th>
-              <th className="label-caps px-4 py-3">{tabela === "maquinas" ? "Modelo" : "Função"}</th>
+              <th className="label-caps px-4 py-3">{tabela === "maquinas" ? "Descrição" : "Telefone"}</th>
             </tr>
           </thead>
           <tbody>
@@ -210,7 +210,7 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
               <tr key={item.id} className="border-b border-border/60 last:border-0">
                 <td className="px-4 py-3 font-medium">{item.nome}</td>
                 <td className="px-4 py-3 text-muted-foreground">
-                  {("modelo" in item ? item.modelo : item.funcao) ?? "—"}
+                  {("descricao" in item ? item.descricao : item.telefone) ?? "—"}
                 </td>
               </tr>
             ))}

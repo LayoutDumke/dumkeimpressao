@@ -142,8 +142,10 @@ export function ServicoDialog({
         const { error } = await supabase.storage.from("artes").upload(caminho, arquivo, {
           contentType: arquivo.type || "application/octet-stream",
         });
-
+        if (error) throw new Error("Falha ao enviar a arte");
+        arte_path = caminho;
       }
+
 
       const payload = {
         cliente_id: v.cliente_id,

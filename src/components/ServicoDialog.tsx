@@ -1,0 +1,379 @@
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useClientes, useMaquinas, useOperadores, type Servico } from "@/lib/dados";
+import { MATERIAIS, STATUS_LIST, fmtNum, hojeISO, type Material, type Status } from "@/lib/dominio";
+import { Loader2, Upload } from "lucide-react";
+
+type FormState = {
+  cliente_id: string;
+  data_entrada: string;
+  hora_entrada: string;
+  previsao_entrega: string;
+  data_entrega: string;
+  material: Material;
+  material_outro: string;
+  largura: string;
+  altura: string;
+  quantidade: string;
+  valor: string;
+  maquina_id: string;
+  operador_id: string;
+  status: Status;
+  observacao: string;
+};
+
+const vazio = (): FormState => ({
+  cliente_id: "",
+  data_entrada: hojeISO(),
+  hora_entrada: new Date().toTimeString().slice(0, 5),
+  previsao_entrega: "",
+  data_entrega: "",
+  material: "lona",
+  material_outro: "",
+  largura: "",
+  altura: "",
+  quantidade: "1",
+  valor: "",
+  maquina_id: "",
+  operador_id: "",
+  status: "entrada",
+  observacao: "",
+});
+
+const schema = z.object({
+  cliente_id: z.string().uuid({ message: "Selecione o cliente" }),
+  largura: z.number().positive({ message: "Informe a largura em metros" }).max(100),
+  altura: z.number().positive({ message: "Informe a altura em metros" }).max(100),
+  quantidade: z.number().int().positive({ message: "Quantidade inválida" }).max(10000),
+  valor: z.number().min(0).max(10_000_000),
+  observacao: z.string().max(2000),
+  material_outro: z.string().max(60),
+});
+
+export function ServicoDialog({
+  aberto,
+  onOpenChange,
+  servico,
+}: {
+  aberto: boolean;
+  onOpenChange: (v: boolean) => void;
+  servico?: Servico | null;
+}) {
+  const queryClient = useQueryClient();
+  const { data: clientes } = useClientes();
+  const { data: maquinas } = useMaquinas();
+  const { data: operadores } = useOperadores();
+  const [form, setForm] = useState<FormState>(vazio);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (!aberto) return;
+    setArquivo(null);
+    if (servico) {
+      setForm({
+        cliente_id: servico.cliente_id ?? "",
+        data_entrada: servico.data_entrada.slice(0, 10),
+        hora_entrada: servico.hora_entrada.slice(0, 5),
+        previsao_entrega: servico.previsao_entrega?.slice(0, 10) ?? "",
+        data_entrega: servico.data_entrega?.slice(0, 10) ?? "",
+        material: servico.material,
+        material_outro: servico.material_outro ?? "",
+        largura: String(servico.largura ?? ""),
+        altura: String(servico.altura ?? ""),
+        quantidade: String(servico.quantidade ?? 1),
+        valor: String(servico.valor ?? ""),
+        maquina_id: servico.maquina_id ?? "",
+        operador_id: servico.operador_id ?? "",
+        status: servico.status,
+        observacao: servico.observacao ?? "",
+      });
+    } else {
+      setForm(vazio());
+    }
+  }, [aberto, servico]);
+
+  const area = useMemo(() => {
+    const l = Number(form.largura.replace(",", ".")) || 0;
+    const a = Number(form.altura.replace(",", ".")) || 0;
+    const q = Number(form.quantidade) || 0;
+    return l * a * q;
+  }, [form.largura, form.altura, form.quantidade]);
+
+  const salvar = useMutation({
+    mutationFn: async () => {
+      const parsed = schema.safeParse({
+        cliente_id: form.cliente_id,
+        largura: Number(form.largura.replace(",", ".")),
+        altura: Number(form.altura.replace(",", ".")),
+        quantidade: Number(form.quantidade),
+        valor: Number(form.valor.replace(",", ".") || 0),
+        observacao: form.observacao,
+        material_outro: form.material_outro,
+      });
+      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+      const v = parsed.data;
+
+      let arte_path = servico?.arte_path ?? null;
+      if (arquivo) {
+        const ext = arquivo.name.split(".").pop()?.toLowerCase() ?? "dat";
+        const caminho = `${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("artes").upload(caminho, arquivo, {
+          contentType: arquivo.type || "application/octet-stream",
+        });
+        if (error) throw new Error("Falha ao enviar a arte");
+        arte_path = caminho;
+      }
+
+
+      const payload = {
+        cliente_id: v.cliente_id,
+        data_entrada: form.data_entrada,
+        hora_entrada: form.hora_entrada,
+        previsao_entrega: form.previsao_entrega || null,
+        data_entrega: form.status === "entregue" ? form.data_entrega || hojeISO() : form.data_entrega || null,
+        material: form.material,
+        material_outro: form.material === "outro" ? v.material_outro || null : null,
+        largura: v.largura,
+        altura: v.altura,
+        quantidade: v.quantidade,
+        valor: v.valor,
+        maquina_id: form.maquina_id || null,
+        operador_id: form.operador_id || null,
+        status: form.status,
+        observacao: v.observacao.trim() || null,
+        arte_path,
+      };
+
+      if (servico) {
+        const { error } = await supabase.from("servicos").update(payload).eq("id", servico.id);
+        if (error) throw error;
+      } else {
+        const { data: userData } = await supabase.auth.getUser();
+        const { error } = await supabase
+          .from("servicos")
+          .insert({ ...payload, created_by: userData.user?.id ?? null });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success(servico ? "Pedido atualizado" : "Pedido cadastrado");
+      queryClient.invalidateQueries({ queryKey: ["servicos"] });
+      onOpenChange(false);
+    },
+    onError: (e: Error) => toast.error(e.message || "Não foi possível salvar"),
+  });
+
+  function set<K extends keyof FormState>(chave: K, valor: FormState[K]) {
+    setForm((f) => ({ ...f, [chave]: valor }));
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="font-display">
+            {servico ? `Pedido nº ${servico.numero_pedido}` : "Novo pedido"}
+          </DialogTitle>
+          <DialogDescription>
+            Preencha os dados do serviço. A área em m² é calculada automaticamente.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Cliente</Label>
+            <Select value={form.cliente_id} onValueChange={(v) => set("cliente_id", v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o cliente" />
+              </SelectTrigger>
+              <SelectContent>
+                {(clientes ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.nome}
+                    {c.empresa ? ` — ${c.empresa}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="data_entrada">Data de entrada</Label>
+            <Input id="data_entrada" type="date" value={form.data_entrada} onChange={(e) => set("data_entrada", e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="hora_entrada">Hora</Label>
+            <Input id="hora_entrada" type="time" value={form.hora_entrada} onChange={(e) => set("hora_entrada", e.target.value)} />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Material</Label>
+            <Select value={form.material} onValueChange={(v) => set("material", v as Material)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MATERIAIS.map((m) => (
+                  <SelectItem key={m.value} value={m.value}>
+                    {m.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="material_outro">Especificar material</Label>
+            <Input
+              id="material_outro"
+              value={form.material_outro}
+              maxLength={60}
+              disabled={form.material !== "outro"}
+              onChange={(e) => set("material_outro", e.target.value)}
+              placeholder={form.material === "outro" ? "Ex.: Vinil perfurado" : "—"}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="largura">Largura (m)</Label>
+            <Input id="largura" inputMode="decimal" value={form.largura} onChange={(e) => set("largura", e.target.value)} placeholder="3,00" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="altura">Altura (m)</Label>
+            <Input id="altura" inputMode="decimal" value={form.altura} onChange={(e) => set("altura", e.target.value)} placeholder="1,50" />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="quantidade">Quantidade</Label>
+            <Input id="quantidade" type="number" min={1} value={form.quantidade} onChange={(e) => set("quantidade", e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Área total</Label>
+            <div className="num flex h-9 items-center rounded-md border border-border bg-card px-3 text-sm">
+              {fmtNum(area)} m²
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Máquina</Label>
+            <Select value={form.maquina_id} onValueChange={(v) => set("maquina_id", v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione" />
+              </SelectTrigger>
+              <SelectContent>
+                {(maquinas ?? []).map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Operador</Label>
+            <Select value={form.operador_id} onValueChange={(v) => set("operador_id", v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione" />
+              </SelectTrigger>
+              <SelectContent>
+                {(operadores ?? []).map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="valor">Valor (R$)</Label>
+            <Input id="valor" inputMode="decimal" value={form.valor} onChange={(e) => set("valor", e.target.value)} placeholder="0,00" />
+          </div>
+          <div className="space-y-2">
+            <Label>Status</Label>
+            <Select value={form.status} onValueChange={(v) => set("status", v as Status)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_LIST.map((s) => (
+                  <SelectItem key={s.value} value={s.value}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="previsao">Previsão de entrega</Label>
+            <Input id="previsao" type="date" value={form.previsao_entrega} onChange={(e) => set("previsao_entrega", e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="entrega">Data de entrega</Label>
+            <Input id="entrega" type="date" value={form.data_entrega} onChange={(e) => set("data_entrega", e.target.value)} />
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="arte">Arquivo da arte</Label>
+            <div className="flex items-center gap-3">
+              <Input
+                id="arte"
+                type="file"
+                accept="image/*,application/pdf,.cdr,.ai,.eps"
+                onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+              />
+              <Upload className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </div>
+            {servico?.arte_path && !arquivo && (
+              <p className="text-xs text-muted-foreground">Arte já anexada a este pedido.</p>
+            )}
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="observacao">Observações</Label>
+            <Textarea
+              id="observacao"
+              rows={3}
+              maxLength={2000}
+              value={form.observacao}
+              onChange={(e) => set("observacao", e.target.value)}
+              placeholder="Acabamento, bastão, ilhós, instruções de instalação…"
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancelar
+          </Button>
+          <Button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="font-display tracking-wide">
+            {salvar.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+            {servico ? "Salvar alterações" : "Cadastrar pedido"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

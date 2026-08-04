@@ -1,0 +1,267 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useServicos, useIsAdmin, type Servico } from "@/lib/dados";
+import {
+  STATUS_LIST,
+  fmtData,
+  fmtMoeda,
+  fmtNum,
+  materialLabel,
+  statusInfo,
+  statusLabel,
+  type Status,
+} from "@/lib/dominio";
+import { ServicoDialog } from "@/components/ServicoDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Plus, Search, Pencil, Trash2, FileText } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/servicos")({
+  head: () => ({
+    meta: [
+      { title: "Serviços e pedidos — Dumke Outdoors" },
+      {
+        name: "description",
+        content:
+          "Cadastre, pesquise e acompanhe todos os pedidos de impressão digital com material, medidas, máquina e operador.",
+      },
+      { property: "og:title", content: "Serviços e pedidos — Dumke Outdoors" },
+      {
+        property: "og:description",
+        content: "Cadastro e pesquisa de pedidos de impressão digital.",
+      },
+    ],
+  }),
+  component: Servicos,
+});
+
+function Servicos() {
+  const { data: servicos, isLoading } = useServicos();
+  const { data: isAdmin } = useIsAdmin();
+  const queryClient = useQueryClient();
+  const [busca, setBusca] = useState("");
+  const [status, setStatus] = useState<Status | "todos">("todos");
+  const [dialogo, setDialogo] = useState(false);
+  const [editando, setEditando] = useState<Servico | null>(null);
+  const [excluir, setExcluir] = useState<Servico | null>(null);
+
+  const lista = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return (servicos ?? []).filter((s) => {
+      if (status !== "todos" && s.status !== status) return false;
+      if (!termo) return true;
+      return [
+        String(s.numero_pedido),
+        s.clientes?.nome ?? "",
+        s.clientes?.empresa ?? "",
+        materialLabel(s.material, s.material_outro),
+        s.operadores?.nome ?? "",
+        s.maquinas?.nome ?? "",
+        s.observacao ?? "",
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(termo);
+    });
+  }, [servicos, busca, status]);
+
+  const totais = useMemo(
+    () => ({
+      area: lista.reduce((t, s) => t + Number(s.area ?? 0), 0),
+      valor: lista.reduce((t, s) => t + Number(s.valor ?? 0), 0),
+    }),
+    [lista],
+  );
+
+  const apagar = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("servicos").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Pedido excluído");
+      queryClient.invalidateQueries({ queryKey: ["servicos"] });
+      setExcluir(null);
+    },
+    onError: () => toast.error("Somente administradores podem excluir pedidos."),
+  });
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="label-caps">Ordens de serviço</span>
+          <h1 className="font-display text-3xl font-extrabold">Serviços</h1>
+        </div>
+        <Button
+          className="font-display tracking-wide"
+          onClick={() => {
+            setEditando(null);
+            setDialogo(true);
+          }}
+        >
+          <Plus className="mr-2 size-4" /> Novo pedido
+        </Button>
+      </header>
+
+      <div className="panel flex flex-wrap items-center gap-3 p-4">
+        <div className="relative min-w-56 flex-1">
+          <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
+          <Input
+            className="pl-9"
+            placeholder="Pesquisar por pedido, cliente, material, operador…"
+            value={busca}
+            maxLength={80}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
+        <Select value={status} onValueChange={(v) => setStatus(v as Status | "todos")}>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os status</SelectItem>
+            {STATUS_LIST.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="num text-xs text-muted-foreground">
+          {lista.length} pedidos · {fmtNum(totais.area)} m² · {fmtMoeda(totais.valor)}
+        </p>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-14" />
+          ))}
+        </div>
+      ) : lista.length === 0 ? (
+        <div className="panel p-10 text-center">
+          <p className="font-display text-lg font-semibold">Nenhum pedido encontrado</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ajuste a pesquisa ou cadastre um novo serviço.
+          </p>
+        </div>
+      ) : (
+        <div className="panel overflow-x-auto">
+          <table className="w-full min-w-[900px] text-sm">
+            <thead>
+              <tr className="border-b border-border text-left">
+                {["Pedido", "Cliente", "Material", "Medidas", "m²", "Entrada", "Previsão", "Status", "Valor", ""].map(
+                  (h) => (
+                    <th key={h} className="label-caps px-4 py-3">
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((s) => {
+                const info = statusInfo(s.status);
+                return (
+                  <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-accent/40">
+                    <td className="num px-4 py-3 font-semibold">#{s.numero_pedido}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{s.clientes?.nome ?? "—"}</p>
+                      {s.clientes?.empresa && (
+                        <p className="text-xs text-muted-foreground">{s.clientes.empresa}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">{materialLabel(s.material, s.material_outro)}</td>
+                    <td className="num px-4 py-3 text-xs">
+                      {fmtNum(Number(s.largura))} × {fmtNum(Number(s.altura))} m · {s.quantidade}x
+                    </td>
+                    <td className="num px-4 py-3">{fmtNum(Number(s.area ?? 0))}</td>
+                    <td className="num px-4 py-3 text-xs">{fmtData(s.data_entrada)}</td>
+                    <td className="num px-4 py-3 text-xs">{fmtData(s.previsao_entrega)}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${info.token}`}>
+                        {statusLabel(s.status)}
+                      </span>
+                    </td>
+                    <td className="num px-4 py-3">{fmtMoeda(Number(s.valor ?? 0))}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <Button asChild variant="ghost" size="icon" aria-label="Ver ordem de serviço">
+                          <Link to="/os/$id" params={{ id: s.id }}>
+                            <FileText className="size-4" />
+                          </Link>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Editar pedido"
+                          onClick={() => {
+                            setEditando(s);
+                            setDialogo(true);
+                          }}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        {isAdmin && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Excluir pedido"
+                            onClick={() => setExcluir(s)}
+                          >
+                            <Trash2 className="size-4 text-destructive" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <ServicoDialog aberto={dialogo} onOpenChange={setDialogo} servico={editando} />
+
+      <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir o pedido #{excluir?.numero_pedido}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. O histórico do pedido também será removido.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => excluir && apagar.mutate(excluir.id)}>
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

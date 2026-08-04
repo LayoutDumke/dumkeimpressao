@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/cadastros")({
       },
     ],
   }),
-  component: Cadastros;
+  component: Cadastros,
 });
 
 const texto = z.string().trim().min(2, { message: "Informe pelo menos 2 caracteres" }).max(120);

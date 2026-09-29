@@ -12,6 +12,7 @@ import {
   FileBarChart,
   Users,
   LogOut,
+  Package,
   Menu,
   X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/servicos", label: "Serviços", icon: ClipboardList },
   { to: "/quadro", label: "Quadro", icon: KanbanSquare },
+  { to: "/estoque", label: "Estoque", icon: Package },
   { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
   { to: "/cadastros", label: "Cadastros", icon: Users },
 ] as const;

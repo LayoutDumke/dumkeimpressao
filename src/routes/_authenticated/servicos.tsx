@@ -226,12 +226,13 @@ function Servicos() {
                         </Button>
                         {isAdmin && (
                           <Button
-                            variant="ghost"
-                            size="icon"
+                            variant="outline"
+                            size="sm"
                             aria-label="Excluir pedido"
+                            className="gap-1 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => setExcluir(s)}
                           >
-                            <Trash2 className="size-4 text-destructive" />
+                            <Trash2 className="size-4" /> Excluir
                           </Button>
                         )}
                       </div>

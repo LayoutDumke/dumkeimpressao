@@ -68,7 +68,14 @@ function AuthPage() {
     });
     setCarregando(false);
     if (error) {
-      toast.error("Não foi possível entrar. Verifique e-mail e senha.");
+      const m = error.message.toLowerCase();
+      toast.error(
+        m.includes("not confirmed")
+          ? "E-mail ainda não confirmado. Clique no link enviado para seu e-mail."
+          : m.includes("invalid")
+            ? "E-mail ou senha incorretos."
+            : `Não foi possível entrar: ${error.message}`,
+      );
       return;
     }
     navigate({ to: "/dashboard", replace: true });
@@ -89,7 +96,16 @@ function AuthPage() {
     });
     setCarregando(false);
     if (error) {
-      toast.error(error.message.includes("already") ? "Este e-mail já está cadastrado." : "Não foi possível criar a conta.");
+      const m = error.message.toLowerCase();
+      toast.error(
+        m.includes("already")
+          ? "Este e-mail já está cadastrado."
+          : m.includes("weak") || m.includes("pwned")
+            ? "Senha muito fraca ou vazada. Use uma senha mais forte (letras, números e símbolos)."
+            : m.includes("rate")
+              ? "Muitas tentativas. Aguarde alguns minutos."
+              : `Não foi possível criar a conta: ${error.message}`,
+      );
       return;
     }
     if (data.session) {

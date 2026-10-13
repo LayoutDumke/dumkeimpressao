@@ -6,11 +6,11 @@ export type Status = Database["public"]["Enums"]["servico_status"];
 export type Material = Database["public"]["Enums"]["material_tipo"];
 
 export const STATUS_LIST: { value: Status; label: string; token: string; dot: string }[] = [
-  { value: "entrada", label: "Entrada", token: "bg-st-entrada/15 text-st-entrada border-st-entrada/40", dot: "bg-st-entrada" },
-  { value: "arte", label: "Arte", token: "bg-st-arte/15 text-st-arte border-st-arte/40", dot: "bg-st-arte" },
-  { value: "impressao", label: "Impressão", token: "bg-st-impressao/15 text-st-impressao border-st-impressao/40", dot: "bg-st-impressao" },
-  { value: "acabamento", label: "Acabamento", token: "bg-st-acabamento/15 text-st-acabamento border-st-acabamento/40", dot: "bg-st-acabamento" },
-  { value: "conferencia", label: "Conferência", token: "bg-st-conferencia/15 text-st-conferencia border-st-conferencia/40", dot: "bg-st-conferencia" },
+  { value: "entrada", label: "Aguardando Liberação", token: "bg-st-entrada/15 text-st-entrada border-st-entrada/40", dot: "bg-st-entrada" },
+  { value: "arte", label: "Em Produção", token: "bg-st-arte/15 text-st-arte border-st-arte/40", dot: "bg-st-arte" },
+  { value: "impressao", label: "Impresso", token: "bg-st-impressao/15 text-st-impressao border-st-impressao/40", dot: "bg-st-impressao" },
+  { value: "acabamento", label: "Em Acabamento", token: "bg-st-acabamento/15 text-st-acabamento border-st-acabamento/40", dot: "bg-st-acabamento" },
+  { value: "conferencia", label: "Finalizado", token: "bg-st-conferencia/15 text-st-conferencia border-st-conferencia/40", dot: "bg-st-conferencia" },
   { value: "entregue", label: "Entregue", token: "bg-st-entregue/15 text-st-entregue border-st-entregue/40", dot: "bg-st-entregue" },
   { value: "cancelado", label: "Cancelado", token: "bg-st-cancelado/15 text-st-cancelado border-st-cancelado/40", dot: "bg-st-cancelado" },
 ];

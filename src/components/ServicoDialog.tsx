@@ -28,6 +28,8 @@ import { Loader2, Upload } from "lucide-react";
 
 type FormState = {
   cliente_id: string;
+  numero_os: string;
+  vendedor: string;
   data_entrada: string;
   hora_entrada: string;
   previsao_entrega: string;
@@ -46,6 +48,8 @@ type FormState = {
 
 const vazio = (): FormState => ({
   cliente_id: "",
+  numero_os: "",
+  vendedor: "",
   data_entrada: hojeISO(),
   hora_entrada: new Date().toTimeString().slice(0, 5),
   previsao_entrega: "",
@@ -87,6 +91,7 @@ export function ServicoDialog({
   const { data: operadores } = useOperadores();
   const [form, setForm] = useState<FormState>(vazio);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [maisUm, setMaisUm] = useState(false);
 
   useEffect(() => {
     if (!aberto) return;
@@ -94,6 +99,8 @@ export function ServicoDialog({
     if (servico) {
       setForm({
         cliente_id: servico.cliente_id ?? "",
+        numero_os: servico.numero_os ? String(servico.numero_os) : "",
+        vendedor: servico.vendedor ?? "",
         data_entrada: servico.data_entrada.slice(0, 10),
         hora_entrada: servico.hora_entrada.slice(0, 5),
         previsao_entrega: servico.previsao_entrega?.slice(0, 10) ?? "",
@@ -149,6 +156,8 @@ export function ServicoDialog({
 
       const payload = {
         cliente_id: v.cliente_id,
+        vendedor: form.vendedor.trim() || null,
+        ...(form.numero_os ? { numero_os: Number(form.numero_os) } : {}),
         data_entrada: form.data_entrada,
         hora_entrada: form.hora_entrada,
         previsao_entrega: form.previsao_entrega || null,
@@ -171,15 +180,27 @@ export function ServicoDialog({
         if (error) throw error;
       } else {
         const { data: userData } = await supabase.auth.getUser();
-        const { error } = await supabase
+        const { data: novo, error } = await supabase
           .from("servicos")
-          .insert({ ...payload, created_by: userData.user?.id ?? null });
+          .insert({ ...payload, created_by: userData.user?.id ?? null })
+          .select("numero_os")
+          .single();
         if (error) throw error;
+        return novo?.numero_os ?? null;
       }
+      return servico?.numero_os ?? null;
     },
-    onSuccess: () => {
+    onSuccess: (os) => {
       toast.success(servico ? "Pedido atualizado" : "Pedido cadastrado");
       queryClient.invalidateQueries({ queryKey: ["servicos"] });
+      if (maisUm) {
+        setMaisUm(false);
+        setArquivo(null);
+        setForm((f) => ({ ...vazio(), cliente_id: f.cliente_id, vendedor: f.vendedor, numero_os: os ? String(os) : f.numero_os, previsao_entrega: f.previsao_entrega }));
+        if (servico) onOpenChange(false);
+        toast.info(`Adicione o próximo serviço na OS ${os ?? ""}`);
+        return;
+      }
       onOpenChange(false);
     },
     onError: (e: Error) => toast.error(e.message || "Não foi possível salvar"),
@@ -217,6 +238,15 @@ export function ServicoDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="numero_os">Nº da OS</Label>
+            <Input id="numero_os" type="number" value={form.numero_os} onChange={(e) => set("numero_os", e.target.value)} placeholder="Automático" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="vendedor">Vendedor responsável</Label>
+            <Input id="vendedor" value={form.vendedor} maxLength={80} onChange={(e) => set("vendedor", e.target.value)} />
           </div>
 
           <div className="space-y-2">
@@ -368,7 +398,17 @@ export function ServicoDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="font-display tracking-wide">
+          <Button
+            variant="secondary"
+            disabled={salvar.isPending}
+            onClick={() => {
+              setMaisUm(true);
+              salvar.mutate();
+            }}
+          >
+            Salvar e adicionar mais serviços
+          </Button>
+          <Button onClick={() => { setMaisUm(false); salvar.mutate(); }} disabled={salvar.isPending} className="font-display tracking-wide">
             {salvar.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             {servico ? "Salvar alterações" : "Cadastrar pedido"}
           </Button>

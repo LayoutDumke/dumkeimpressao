@@ -398,7 +398,17 @@ export function ServicoDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="font-display tracking-wide">
+          <Button
+            variant="secondary"
+            disabled={salvar.isPending}
+            onClick={() => {
+              setMaisUm(true);
+              salvar.mutate();
+            }}
+          >
+            Salvar e adicionar mais serviços
+          </Button>
+          <Button onClick={() => { setMaisUm(false); salvar.mutate(); }} disabled={salvar.isPending} className="font-display tracking-wide">
             {salvar.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             {servico ? "Salvar alterações" : "Cadastrar pedido"}
           </Button>

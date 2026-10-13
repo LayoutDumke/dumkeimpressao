@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { useClientes, useMaquinas, useOperadores } from "@/lib/dados";
+import { useClientes, useMaquinas, useOperadores, useServicos } from "@/lib/dados";
+import { fmtData, fmtNum, statusLabel } from "@/lib/dominio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,92 +61,158 @@ function Cadastros() {
   );
 }
 
+function mascaraTel(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 10) return d.replace(/(\d{2})(\d{0,4})(\d{0,4})/, (_, a, b, c) => [a && `(${a}`, a.length === 2 ? ") " : "", b, c && `-${c}`].join(""));
+  return d.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
+}
+function mascaraDoc(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 14);
+  if (d.length <= 11) return d.replace(/(\d{3})(\d{0,3})(\d{0,3})(\d{0,2})/, (_, a, b, c, e) => [a, b && `.${b}`, c && `.${c}`, e && `-${e}`].join(""));
+  return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})/, "$1.$2.$3/$4-$5");
+}
+
+const clienteVazio = { nome: "", empresa: "", telefone: "", email: "", cidade: "", documento: "", endereco: "" };
+
 function Clientes() {
   const { data: clientes, isLoading } = useClientes();
+  const { data: servicos } = useServicos();
   const queryClient = useQueryClient();
-  const [nome, setNome] = useState("");
-  const [empresa, setEmpresa] = useState("");
-  const [telefone, setTelefone] = useState("");
-  const [cidade, setCidade] = useState("");
+  const [f, setF] = useState(clienteVazio);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [busca, setBusca] = useState("");
+  const [ver, setVer] = useState<string | null>(null);
 
-  const criar = useMutation({
+  const salvar = useMutation({
     mutationFn: async () => {
-      const r = texto.safeParse(nome);
+      const r = texto.safeParse(f.nome);
       if (!r.success) throw new Error(r.error.issues[0]!.message);
-      const { error } = await supabase.from("clientes").insert({
+      if (f.email.trim() && !z.string().email().safeParse(f.email.trim()).success) throw new Error("E-mail inválido");
+      const dados = {
         nome: r.data,
-        empresa: empresa.trim() || null,
-        telefone: telefone.trim() || null,
-        cidade: cidade.trim() || null,
-      });
+        empresa: f.empresa.trim() || null,
+        telefone: f.telefone.trim() || null,
+        email: f.email.trim() || null,
+        cidade: f.cidade.trim() || null,
+        documento: f.documento.trim() || null,
+        endereco: f.endereco.trim() || null,
+      };
+      const { error } = editId
+        ? await supabase.from("clientes").update(dados).eq("id", editId)
+        : await supabase.from("clientes").insert(dados);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Cliente cadastrado");
-      setNome("");
-      setEmpresa("");
-      setTelefone("");
-      setCidade("");
+      toast.success(editId ? "Cliente atualizado" : "Cliente cadastrado");
+      setF(clienteVazio);
+      setEditId(null);
       queryClient.invalidateQueries({ queryKey: ["clientes"] });
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível cadastrar"),
+    onError: (e: Error) => toast.error(e.message || "Não foi possível salvar (sem permissão?)"),
   });
+
+  const excluir = useMutation({
+    mutationFn: async (id: string) => {
+      if ((servicos ?? []).some((s) => s.cliente_id === id))
+        throw new Error("Este cliente tem serviços e não pode ser excluído.");
+      const { error } = await supabase.from("clientes").delete().eq("id", id);
+      if (error) throw new Error("Somente administradores podem excluir clientes.");
+    },
+    onSuccess: () => {
+      toast.success("Cliente excluído");
+      queryClient.invalidateQueries({ queryKey: ["clientes"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const termo = busca.trim().toLowerCase();
+  const lista = (clientes ?? []).filter((c) =>
+    !termo || [c.nome, c.empresa, c.telefone, c.cidade, c.email].join(" ").toLowerCase().includes(termo),
+  );
+  const campo = (k: keyof typeof clienteVazio, rotulo: string, extra?: (v: string) => string) => (
+    <div className="space-y-2">
+      <Label htmlFor={`c-${k}`}>{rotulo}</Label>
+      <Input id={`c-${k}`} value={f[k]} maxLength={160} onChange={(e) => setF({ ...f, [k]: extra ? extra(e.target.value) : e.target.value })} />
+    </div>
+  );
+  const hist = (servicos ?? []).filter((s) => s.cliente_id === ver);
 
   return (
     <div className="space-y-4">
       <div className="panel grid gap-4 p-4 sm:grid-cols-4">
-        <div className="space-y-2">
-          <Label htmlFor="c-nome">Nome</Label>
-          <Input id="c-nome" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} />
+        {campo("nome", "Nome")}
+        {campo("empresa", "Empresa")}
+        {campo("telefone", "Telefone", mascaraTel)}
+        {campo("email", "E-mail")}
+        {campo("documento", "CPF/CNPJ", mascaraDoc)}
+        {campo("cidade", "Cidade")}
+        <div className="sm:col-span-2">{campo("endereco", "Endereço")}</div>
+        <div className="flex gap-2 sm:col-span-4">
+          <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>
+            {salvar.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Plus className="mr-2 size-4" />}
+            {editId ? "Salvar alterações" : "Cadastrar cliente"}
+          </Button>
+          {editId && (
+            <Button variant="outline" onClick={() => { setEditId(null); setF(clienteVazio); }}>Cancelar edição</Button>
+          )}
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="c-empresa">Empresa</Label>
-          <Input id="c-empresa" value={empresa} maxLength={120} onChange={(e) => setEmpresa(e.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="c-tel">Telefone</Label>
-          <Input id="c-tel" value={telefone} maxLength={20} onChange={(e) => setTelefone(e.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="c-cidade">Cidade</Label>
-          <Input id="c-cidade" value={cidade} maxLength={80} onChange={(e) => setCidade(e.target.value)} />
-        </div>
-        <Button className="sm:col-span-4 sm:w-fit" onClick={() => criar.mutate()} disabled={criar.isPending}>
-          {criar.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Plus className="mr-2 size-4" />}
-          Cadastrar cliente
-        </Button>
       </div>
 
+      <Input placeholder="Pesquisar por nome, empresa, telefone, cidade ou e-mail" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-md" />
+
       <div className="panel overflow-x-auto">
-        <table className="w-full min-w-[600px] text-sm">
+        <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-border text-left">
-              {["Nome", "Empresa", "Telefone", "Cidade"].map((h) => (
-                <th key={h} className="label-caps px-4 py-3">
-                  {h}
-                </th>
+              {["Nome", "Empresa", "Telefone", "E-mail", "Cidade", ""].map((h) => (
+                <th key={h} className="label-caps px-4 py-3">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {(clientes ?? []).map((c) => (
+            {lista.map((c) => (
               <tr key={c.id} className="border-b border-border/60 last:border-0">
                 <td className="px-4 py-3 font-medium">{c.nome}</td>
                 <td className="px-4 py-3 text-muted-foreground">{c.empresa ?? "—"}</td>
                 <td className="num px-4 py-3 text-xs">{c.telefone ?? "—"}</td>
+                <td className="px-4 py-3 text-xs">{c.email ?? "—"}</td>
                 <td className="px-4 py-3 text-muted-foreground">{c.cidade ?? "—"}</td>
+                <td className="px-4 py-3">
+                  <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => setVer(c.id)}>Serviços</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setEditId(c.id); setF({ nome: c.nome, empresa: c.empresa ?? "", telefone: c.telefone ?? "", email: c.email ?? "", cidade: c.cidade ?? "", documento: c.documento ?? "", endereco: c.endereco ?? "" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => confirm(`Excluir ${c.nome}?`) && excluir.mutate(c.id)}>Excluir</Button>
+                  </div>
+                </td>
               </tr>
             ))}
-            {!isLoading && (clientes ?? []).length === 0 && (
+            {!isLoading && lista.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  Nenhum cliente cadastrado.
-                </td>
+                <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">Nenhum cliente encontrado.</td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {ver && (
+        <div className="panel p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="label-caps">Serviços de {clientes?.find((c) => c.id === ver)?.nome}</h2>
+            <Button size="sm" variant="ghost" onClick={() => setVer(null)}>Fechar</Button>
+          </div>
+          {hist.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum serviço.</p> : (
+            <ul className="divide-y divide-border text-sm">
+              {hist.map((s) => (
+                <li key={s.id} className="flex justify-between py-2">
+                  <span>Pedido #{s.numero_pedido} · OS {s.numero_os ?? "—"} · {statusLabel(s.status)}</span>
+                  <span className="num text-xs">{fmtData(s.data_entrada)} · {fmtNum(Number(s.area ?? 0))} m²</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

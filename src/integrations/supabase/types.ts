@@ -18,7 +18,10 @@ export type Database = {
         Row: {
           cidade: string | null
           created_at: string
+          documento: string | null
+          email: string | null
           empresa: string | null
+          endereco: string | null
           id: string
           nome: string
           telefone: string | null
@@ -27,7 +30,10 @@ export type Database = {
         Insert: {
           cidade?: string | null
           created_at?: string
+          documento?: string | null
+          email?: string | null
           empresa?: string | null
+          endereco?: string | null
           id?: string
           nome: string
           telefone?: string | null
@@ -36,7 +42,10 @@ export type Database = {
         Update: {
           cidade?: string | null
           created_at?: string
+          documento?: string | null
+          email?: string | null
           empresa?: string | null
+          endereco?: string | null
           id?: string
           nome?: string
           telefone?: string | null
@@ -165,24 +174,65 @@ export type Database = {
       }
       profiles: {
         Row: {
+          ativo: boolean
           created_at: string
           email: string | null
           id: string
           nome: string
+          telefone: string | null
         }
         Insert: {
+          ativo?: boolean
           created_at?: string
           email?: string | null
           id: string
           nome?: string
+          telefone?: string | null
         }
         Update: {
+          ativo?: boolean
           created_at?: string
           email?: string | null
           id?: string
           nome?: string
+          telefone?: string | null
         }
         Relationships: []
+      }
+      servico_baixas: {
+        Row: {
+          acao: string
+          created_at: string
+          id: string
+          observacao: string | null
+          servico_id: string
+          usuario_id: string | null
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          id?: string
+          observacao?: string | null
+          servico_id: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          id?: string
+          observacao?: string | null
+          servico_id?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servico_baixas_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "servicos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       servico_historico: {
         Row: {
@@ -235,6 +285,7 @@ export type Database = {
           maquina_id: string | null
           material: Database["public"]["Enums"]["material_tipo"]
           material_outro: string | null
+          numero_os: number | null
           numero_pedido: number
           observacao: string | null
           operador_id: string | null
@@ -243,6 +294,7 @@ export type Database = {
           status: Database["public"]["Enums"]["servico_status"]
           updated_at: string
           valor: number
+          vendedor: string | null
         }
         Insert: {
           altura?: number
@@ -259,6 +311,7 @@ export type Database = {
           maquina_id?: string | null
           material?: Database["public"]["Enums"]["material_tipo"]
           material_outro?: string | null
+          numero_os?: number | null
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
@@ -267,6 +320,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string
           valor?: number
+          vendedor?: string | null
         }
         Update: {
           altura?: number
@@ -283,6 +337,7 @@ export type Database = {
           maquina_id?: string | null
           material?: Database["public"]["Enums"]["material_tipo"]
           material_outro?: string | null
+          numero_os?: number | null
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
@@ -291,6 +346,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string
           valor?: number
+          vendedor?: string | null
         }
         Relationships: [
           {
@@ -346,9 +402,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      pode_editar: { Args: { _uid: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "operador"
+      app_role: "admin" | "operador" | "visualizador"
       material_tipo:
         | "lona"
         | "adesivo"
@@ -492,7 +549,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "operador"],
+      app_role: ["admin", "operador", "visualizador"],
       material_tipo: [
         "lona",
         "adesivo",

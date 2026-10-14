@@ -74,7 +74,7 @@ function Usuarios() {
     onError: erro,
   });
   const upd = useMutation({
-    mutationFn: (d: Parameters<typeof atualizar>[0]["data"]) => atualizar({ data: d }),
+    mutationFn: (d: { id: string; papel?: Papel; ativo?: boolean; senha?: string }) => atualizar({ data: d }),
     onSuccess: () => {
       toast.success("Usuário atualizado");
       recarregar();

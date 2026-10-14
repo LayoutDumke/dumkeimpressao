@@ -94,10 +94,10 @@ export const atualizarUsuario = createServerFn({ method: "POST" })
     if (eraAdmin && ((data.papel && data.papel !== "admin") || data.ativo === false)) {
       if ((await contarAdmins(supabaseAdmin)) <= 1) throw new Error("Não é possível remover o último administrador.");
     }
-    const perfil: Record<string, unknown> = {};
-    if (data.nome !== undefined) perfil["nome"] = data.nome;
-    if (data.telefone !== undefined) perfil["telefone"] = data.telefone;
-    if (data.ativo !== undefined) perfil["ativo"] = data.ativo;
+    const perfil: { nome?: string; telefone?: string | null; ativo?: boolean } = {};
+    if (data.nome !== undefined) perfil.nome = data.nome;
+    if (data.telefone !== undefined) perfil.telefone = data.telefone;
+    if (data.ativo !== undefined) perfil.ativo = data.ativo;
     if (Object.keys(perfil).length) await supabaseAdmin.from("profiles").update(perfil).eq("id", data.id);
     if (data.papel) {
       await supabaseAdmin.from("user_roles").delete().eq("user_id", data.id);

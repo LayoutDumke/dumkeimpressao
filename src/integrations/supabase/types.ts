@@ -53,6 +53,60 @@ export type Database = {
         }
         Relationships: []
       }
+      estoque_compras: {
+        Row: {
+          created_at: string
+          data_compra: string
+          fornecedor_id: string | null
+          id: string
+          item_id: string
+          nota_fiscal: string | null
+          quantidade: number
+          usuario_id: string | null
+          validade: string | null
+          valor_unitario: number
+        }
+        Insert: {
+          created_at?: string
+          data_compra?: string
+          fornecedor_id?: string | null
+          id?: string
+          item_id: string
+          nota_fiscal?: string | null
+          quantidade: number
+          usuario_id?: string | null
+          validade?: string | null
+          valor_unitario?: number
+        }
+        Update: {
+          created_at?: string
+          data_compra?: string
+          fornecedor_id?: string | null
+          id?: string
+          item_id?: string
+          nota_fiscal?: string | null
+          quantidade?: number
+          usuario_id?: string | null
+          validade?: string | null
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_compras_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_compras_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estoque_itens: {
         Row: {
           created_at: string
@@ -123,6 +177,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      fornecedores: {
+        Row: {
+          contato: string | null
+          created_at: string
+          documento: string | null
+          email: string | null
+          id: string
+          nome: string
+          telefone: string | null
+        }
+        Insert: {
+          contato?: string | null
+          created_at?: string
+          documento?: string | null
+          email?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+        }
+        Update: {
+          contato?: string | null
+          created_at?: string
+          documento?: string | null
+          email?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
+        }
+        Relationships: []
       }
       maquinas: {
         Row: {
@@ -279,6 +363,8 @@ export type Database = {
           created_by: string | null
           data_entrada: string
           data_entrega: string | null
+          estoque_baixado: boolean
+          estoque_item_id: string | null
           hora_entrada: string
           id: string
           largura: number
@@ -305,6 +391,8 @@ export type Database = {
           created_by?: string | null
           data_entrada?: string
           data_entrega?: string | null
+          estoque_baixado?: boolean
+          estoque_item_id?: string | null
           hora_entrada?: string
           id?: string
           largura?: number
@@ -331,6 +419,8 @@ export type Database = {
           created_by?: string | null
           data_entrada?: string
           data_entrega?: string | null
+          estoque_baixado?: boolean
+          estoque_item_id?: string | null
           hora_entrada?: string
           id?: string
           largura?: number
@@ -354,6 +444,13 @@ export type Database = {
             columns: ["cliente_id"]
             isOneToOne: false
             referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servicos_estoque_item_id_fkey"
+            columns: ["estoque_item_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_itens"
             referencedColumns: ["id"]
           },
           {

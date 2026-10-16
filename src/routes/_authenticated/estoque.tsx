@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/lib/dados";
 import { MATERIAIS, fmtNum } from "@/lib/dominio";
+import { AlertaValidade, ComprasSection, FornecedoresSection } from "@/components/EstoqueExtras";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -163,6 +164,7 @@ function Estoque() {
           </p>
         </div>
       )}
+      <AlertaValidade />
 
       <div className="panel overflow-x-auto">
         <table className="w-full text-sm">
@@ -246,6 +248,9 @@ function Estoque() {
           </ul>
         )}
       </section>
+
+      <ComprasSection itens={itens.data ?? []} />
+      <FornecedoresSection isAdmin={!!isAdmin} />
 
       <Dialog open={novo} onOpenChange={setNovo}>
         <DialogContent>

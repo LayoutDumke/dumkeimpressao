@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +41,7 @@ type FormState = {
   quantidade: string;
   valor: string;
   maquina_id: string;
+  estoque_item_id: string;
   operador_id: string;
   status: Status;
   observacao: string;
@@ -61,6 +62,7 @@ const vazio = (): FormState => ({
   quantidade: "1",
   valor: "",
   maquina_id: "",
+  estoque_item_id: "",
   operador_id: "",
   status: "entrada",
   observacao: "",
@@ -89,6 +91,14 @@ export function ServicoDialog({
   const { data: clientes } = useClientes();
   const { data: maquinas } = useMaquinas();
   const { data: operadores } = useOperadores();
+  const { data: itensEstoque } = useQuery({
+    queryKey: ["estoque_itens"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("estoque_itens").select("*").order("nome");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const [form, setForm] = useState<FormState>(vazio);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [maisUm, setMaisUm] = useState(false);
@@ -112,6 +122,7 @@ export function ServicoDialog({
         quantidade: String(servico.quantidade ?? 1),
         valor: String(servico.valor ?? ""),
         maquina_id: servico.maquina_id ?? "",
+        estoque_item_id: servico.estoque_item_id ?? "",
         operador_id: servico.operador_id ?? "",
         status: servico.status,
         observacao: servico.observacao ?? "",
@@ -169,6 +180,7 @@ export function ServicoDialog({
         quantidade: v.quantidade,
         valor: v.valor,
         maquina_id: form.maquina_id || null,
+        estoque_item_id: form.estoque_item_id || null,
         operador_id: form.operador_id || null,
         status: form.status,
         observacao: v.observacao.trim() || null,
@@ -284,6 +296,23 @@ export function ServicoDialog({
               placeholder={form.material === "outro" ? "Ex.: Vinil perfurado" : "—"}
             />
           </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Baixar do estoque (automático ao imprimir)</Label>
+            <Select value={form.estoque_item_id || "nenhum"} onValueChange={(v) => set("estoque_item_id", v === "nenhum" ? "" : v)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nenhum">Não baixar estoque</SelectItem>
+                {(itensEstoque ?? []).map((i) => (
+                  <SelectItem key={i.id} value={i.id}>
+                    {i.nome} ({fmtNum(Number(i.quantidade))} {i.unidade})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
 
           <div className="space-y-2">
             <Label htmlFor="largura">Largura (m)</Label>

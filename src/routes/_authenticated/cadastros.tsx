@@ -232,10 +232,6 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
       const r = texto.safeParse(nome);
       if (!r.success) throw new Error(r.error.issues[0]!.message);
       const extraValor = extra.trim() || null;
-      const dados =
-        tabela === "maquinas"
-          ? { nome: r.data, descricao: extraValor }
-          : { nome: r.data, telefone: extraValor };
       let error: { message: string } | null = null;
       if (tabela === "maquinas") {
         const r2 = editId

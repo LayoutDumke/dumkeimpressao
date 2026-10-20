@@ -15,6 +15,13 @@
       "when": 1792160485706,
       "tag": "0001_estoque_fornecedores_compras",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792513261687,
+      "tag": "0002_restrict_reads_active_staff",
+      "breakpoints": true
     }
   ]
 }

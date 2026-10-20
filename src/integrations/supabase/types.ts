@@ -500,6 +500,7 @@ export type Database = {
         Returns: boolean
       }
       pode_editar: { Args: { _uid: string }; Returns: boolean }
+      usuario_ativo: { Args: { _uid: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "operador" | "visualizador"

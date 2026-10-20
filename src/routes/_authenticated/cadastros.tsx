@@ -236,9 +236,18 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
         tabela === "maquinas"
           ? { nome: r.data, descricao: extraValor }
           : { nome: r.data, telefone: extraValor };
-      const { error } = editId
-        ? await supabase.from(tabela).update(dados).eq("id", editId)
-        : await supabase.from(tabela).insert(dados);
+      let error: { message: string } | null = null;
+      if (tabela === "maquinas") {
+        const r2 = editId
+          ? await supabase.from("maquinas").update({ nome: r.data, descricao: extraValor }).eq("id", editId)
+          : await supabase.from("maquinas").insert({ nome: r.data, descricao: extraValor });
+        error = r2.error;
+      } else {
+        const r2 = editId
+          ? await supabase.from("operadores").update({ nome: r.data, telefone: extraValor }).eq("id", editId)
+          : await supabase.from("operadores").insert({ nome: r.data, telefone: extraValor });
+        error = r2.error;
+      }
       if (error) throw error;
     },
     onSuccess: () => {

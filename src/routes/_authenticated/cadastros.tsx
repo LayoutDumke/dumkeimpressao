@@ -222,27 +222,48 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
   const maquinas = useMaquinas();
   const operadores = useOperadores();
   const consulta = tabela === "maquinas" ? maquinas : operadores;
+  const { data: servicos } = useServicos();
   const [nome, setNome] = useState("");
   const [extra, setExtra] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
 
-  const criar = useMutation({
+  const salvar = useMutation({
     mutationFn: async () => {
       const r = texto.safeParse(nome);
       if (!r.success) throw new Error(r.error.issues[0]!.message);
       const extraValor = extra.trim() || null;
-      const { error } =
+      const dados =
         tabela === "maquinas"
-          ? await supabase.from("maquinas").insert({ nome: r.data, descricao: extraValor })
-          : await supabase.from("operadores").insert({ nome: r.data, telefone: extraValor });
+          ? { nome: r.data, descricao: extraValor }
+          : { nome: r.data, telefone: extraValor };
+      const { error } = editId
+        ? await supabase.from(tabela).update(dados).eq("id", editId)
+        : await supabase.from(tabela).insert(dados);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success(`${rotulo === "máquina" ? "Máquina" : "Operador"} cadastrado`);
+      toast.success(`${rotulo === "máquina" ? "Máquina" : "Operador"} ${editId ? "atualizado" : "cadastrado"}`);
       setNome("");
       setExtra("");
+      setEditId(null);
       queryClient.invalidateQueries({ queryKey: [tabela] });
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível cadastrar"),
+    onError: (e: Error) => toast.error(e.message || "Não foi possível salvar"),
+  });
+
+  const excluir = useMutation({
+    mutationFn: async (id: string) => {
+      const coluna = tabela === "maquinas" ? "maquina_id" : "operador_id";
+      if ((servicos ?? []).some((s) => (s as Record<string, unknown>)[coluna] === id))
+        throw new Error(`Este ${rotulo} já tem serviços e não pode ser excluído.`);
+      const { error } = await supabase.from(tabela).delete().eq("id", id);
+      if (error) throw new Error("Somente administradores podem excluir.");
+    },
+    onSuccess: () => {
+      toast.success(`${rotulo === "máquina" ? "Máquina" : "Operador"} excluído`);
+      queryClient.invalidateQueries({ queryKey: [tabela] });
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   return (
@@ -256,20 +277,24 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
           <Label htmlFor="s-extra">{tabela === "maquinas" ? "Descrição" : "Telefone"}</Label>
           <Input id="s-extra" value={extra} maxLength={120} onChange={(e) => setExtra(e.target.value)} />
         </div>
-        <div className="flex items-end">
-          <Button onClick={() => criar.mutate()} disabled={criar.isPending}>
-            {criar.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Plus className="mr-2 size-4" />}
-            Cadastrar {rotulo}
+        <div className="flex items-end gap-2">
+          <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>
+            {salvar.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Plus className="mr-2 size-4" />}
+            {editId ? "Salvar alterações" : `Cadastrar ${rotulo}`}
           </Button>
+          {editId && (
+            <Button variant="outline" onClick={() => { setEditId(null); setNome(""); setExtra(""); }}>Cancelar edição</Button>
+          )}
         </div>
       </div>
 
       <div className="panel overflow-x-auto">
-        <table className="w-full min-w-[400px] text-sm">
+        <table className="w-full min-w-[500px] text-sm">
           <thead>
             <tr className="border-b border-border text-left">
               <th className="label-caps px-4 py-3">Nome</th>
               <th className="label-caps px-4 py-3">{tabela === "maquinas" ? "Descrição" : "Telefone"}</th>
+              <th className="label-caps px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
@@ -279,8 +304,24 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
                 <td className="px-4 py-3 text-muted-foreground">
                   {("descricao" in item ? item.descricao : item.telefone) ?? "—"}
                 </td>
+                <td className="px-4 py-3">
+                  <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => {
+                      setEditId(item.id);
+                      setNome(item.nome);
+                      setExtra(("descricao" in item ? item.descricao : item.telefone) ?? "");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}>Editar</Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => confirm(`Excluir ${item.nome}?`) && excluir.mutate(item.id)}>Excluir</Button>
+                  </div>
+                </td>
               </tr>
             ))}
+            {!consulta.isLoading && (consulta.data ?? []).length === 0 && (
+              <tr>
+                <td colSpan={3} className="px-4 py-8 text-center text-sm text-muted-foreground">Nenhum registro.</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

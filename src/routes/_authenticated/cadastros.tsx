@@ -261,7 +261,9 @@ function Simples({ tabela, rotulo }: { tabela: "maquinas" | "operadores"; rotulo
       const coluna = tabela === "maquinas" ? "maquina_id" : "operador_id";
       if ((servicos ?? []).some((s) => (s as Record<string, unknown>)[coluna] === id))
         throw new Error(`Este ${rotulo} já tem serviços e não pode ser excluído.`);
-      const { error } = await supabase.from(tabela).delete().eq("id", id);
+      const { error } = tabela === "maquinas"
+        ? await supabase.from("maquinas").delete().eq("id", id)
+        : await supabase.from("operadores").delete().eq("id", id);
       if (error) throw new Error("Somente administradores podem excluir.");
     },
     onSuccess: () => {

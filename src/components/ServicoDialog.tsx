@@ -89,6 +89,10 @@ export function ServicoDialog({
 }) {
   const queryClient = useQueryClient();
   const { data: clientes } = useClientes();
+  const [clienteTexto, setClienteTexto] = useState("");
+  useEffect(() => {
+    if (aberto) setClienteTexto(servico?.clientes?.nome ?? "");
+  }, [aberto, servico]);
   const { data: maquinas } = useMaquinas();
   const { data: operadores } = useOperadores();
   const { data: itensEstoque } = useQuery({
@@ -141,8 +145,24 @@ export function ServicoDialog({
 
   const salvar = useMutation({
     mutationFn: async () => {
+      const nomeCli = clienteTexto.trim();
+      if (!nomeCli) throw new Error("Informe o cliente");
+      if (nomeCli.length > 120) throw new Error("Nome do cliente muito longo");
+      let clienteId = (clientes ?? []).find(
+        (c) => c.nome.trim().toLowerCase() === nomeCli.toLowerCase(),
+      )?.id;
+      if (!clienteId) {
+        const { data: novoCli, error: errCli } = await supabase
+          .from("clientes")
+          .insert({ nome: nomeCli })
+          .select("id")
+          .single();
+        if (errCli) throw new Error("Não foi possível cadastrar o cliente");
+        clienteId = novoCli.id;
+        queryClient.invalidateQueries({ queryKey: ["clientes"] });
+      }
       const parsed = schema.safeParse({
-        cliente_id: form.cliente_id,
+        cliente_id: clienteId,
         largura: Number(form.largura.replace(",", ".")),
         altura: Number(form.altura.replace(",", ".")),
         quantidade: Number(form.quantidade),
@@ -237,19 +257,28 @@ export function ServicoDialog({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
             <Label>Cliente</Label>
-            <Select value={form.cliente_id} onValueChange={(v) => set("cliente_id", v)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o cliente" />
-              </SelectTrigger>
-              <SelectContent>
-                {(clientes ?? []).map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.nome}
-                    {c.empresa ? ` — ${c.empresa}` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              list="lista-clientes"
+              placeholder="Digite ou escolha o cliente"
+              value={clienteTexto}
+              maxLength={120}
+              onChange={(e) => setClienteTexto(e.target.value)}
+            />
+            <datalist id="lista-clientes">
+              {(clientes ?? []).map((c) => (
+                <option key={c.id} value={c.nome}>
+                  {c.empresa ?? ""}
+                </option>
+              ))}
+            </datalist>
+            {clienteTexto.trim() &&
+              !(clientes ?? []).some(
+                (c) => c.nome.trim().toLowerCase() === clienteTexto.trim().toLowerCase(),
+              ) && (
+                <p className="text-xs text-muted-foreground">
+                  Cliente novo — será cadastrado automaticamente ao salvar.
+                </p>
+              )}
           </div>
 
           <div className="space-y-2">

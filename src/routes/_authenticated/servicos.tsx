@@ -435,7 +435,7 @@ function Servicos() {
         </div>
       )}
 
-      <ServicoDialog aberto={dialogo} onOpenChange={setDialogo} servico={editando} predefinido={predef} />
+      <ServicoDialog aberto={dialogo} onOpenChange={setDialogo} servico={editando} predefinido={predef ?? null} />
 
       <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
         <AlertDialogContent>

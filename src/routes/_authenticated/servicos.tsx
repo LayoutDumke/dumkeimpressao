@@ -109,12 +109,14 @@ function Servicos() {
       const ativos = itens.filter((i) => i.status !== "cancelado");
       const entregues = ativos.filter((i) => i.status === "entregue").length;
       const prev = itens.map((i) => i.previsao_entrega).filter(Boolean).sort()[0] ?? null;
+      const p0 = itens[0]!;
       return {
         chave,
-        os: itens[0].numero_os,
-        cliente: itens[0].clientes?.nome ?? "—",
-        cliente_id: itens[0].cliente_id ?? "",
-        vendedor: itens[0].vendedor ?? "",
+        primeiro: p0,
+        os: p0.numero_os,
+        cliente: p0.clientes?.nome ?? "—",
+        cliente_id: p0.cliente_id ?? "",
+        vendedor: p0.vendedor ?? "",
         itens,
         entregues,
         total: ativos.length,
@@ -242,7 +244,7 @@ function Servicos() {
                 >
                   {aberta ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                   <span className="num font-display text-lg font-bold">
-                    {g.os ? `OS ${g.os}` : `Pedido #${g.itens[0].numero_pedido}`}
+                    {g.os ? `OS ${g.os}` : `Pedido #${g.primeiro.numero_pedido}`}
                   </span>
                   <span className="min-w-40 flex-1 font-medium">
                     {g.cliente}
@@ -270,7 +272,7 @@ function Servicos() {
                             cliente_nome: g.cliente,
                             numero_os: g.os,
                             vendedor: g.vendedor,
-                            previsao_entrega: g.previsao ?? undefined,
+                            previsao_entrega: g.previsao ?? "",
                           });
                           setDialogo(true);
                         }}

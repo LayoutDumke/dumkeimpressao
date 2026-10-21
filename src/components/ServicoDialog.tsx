@@ -82,17 +82,19 @@ export function ServicoDialog({
   aberto,
   onOpenChange,
   servico,
+  predefinido,
 }: {
   aberto: boolean;
   onOpenChange: (v: boolean) => void;
   servico?: Servico | null;
+  predefinido?: { cliente_id?: string; cliente_nome?: string; numero_os?: number | null; vendedor?: string; previsao_entrega?: string } | null;
 }) {
   const queryClient = useQueryClient();
   const { data: clientes } = useClientes();
   const [clienteTexto, setClienteTexto] = useState("");
   useEffect(() => {
-    if (aberto) setClienteTexto(servico?.clientes?.nome ?? "");
-  }, [aberto, servico]);
+    if (aberto) setClienteTexto(servico?.clientes?.nome ?? predefinido?.cliente_nome ?? "");
+  }, [aberto, servico, predefinido]);
   const { data: maquinas } = useMaquinas();
   const { data: operadores } = useOperadores();
   const { data: itensEstoque } = useQuery({
@@ -130,6 +132,14 @@ export function ServicoDialog({
         operador_id: servico.operador_id ?? "",
         status: servico.status,
         observacao: servico.observacao ?? "",
+      });
+    } else if (predefinido) {
+      setForm({
+        ...vazio(),
+        cliente_id: predefinido.cliente_id ?? "",
+        numero_os: predefinido.numero_os ? String(predefinido.numero_os) : "",
+        vendedor: predefinido.vendedor ?? "",
+        previsao_entrega: predefinido.previsao_entrega?.slice(0, 10) ?? "",
       });
     } else {
       setForm(vazio());

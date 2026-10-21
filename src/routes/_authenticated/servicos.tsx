@@ -35,7 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, FileText } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, FileText, ChevronDown, ChevronRight, PackageCheck, Layers, List } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/servicos")({
   head: () => ({
@@ -65,6 +65,9 @@ function Servicos() {
   const [dialogo, setDialogo] = useState(false);
   const [editando, setEditando] = useState<Servico | null>(null);
   const [excluir, setExcluir] = useState<Servico | null>(null);
+  const [visao, setVisao] = useState<"os" | "lista">("os");
+  const [abertas, setAbertas] = useState<Set<string>>(new Set());
+  const [predef, setPredef] = useState<Parameters<typeof ServicoDialog>[0]["predefinido"]>(null);
 
   const lista = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -94,6 +97,55 @@ function Servicos() {
     [lista],
   );
 
+  const grupos = useMemo(() => {
+    const m = new Map<string, Servico[]>();
+    for (const s of lista) {
+      const k = s.numero_os ? `os-${s.numero_os}` : `p-${s.id}`;
+      const arr = m.get(k) ?? [];
+      arr.push(s);
+      m.set(k, arr);
+    }
+    return Array.from(m.entries()).map(([chave, itens]) => {
+      const ativos = itens.filter((i) => i.status !== "cancelado");
+      const entregues = ativos.filter((i) => i.status === "entregue").length;
+      const prev = itens.map((i) => i.previsao_entrega).filter(Boolean).sort()[0] ?? null;
+      return {
+        chave,
+        os: itens[0].numero_os,
+        cliente: itens[0].clientes?.nome ?? "—",
+        cliente_id: itens[0].cliente_id ?? "",
+        vendedor: itens[0].vendedor ?? "",
+        itens,
+        entregues,
+        total: ativos.length,
+        area: itens.reduce((t, i) => t + Number(i.area ?? 0), 0),
+        valor: itens.reduce((t, i) => t + Number(i.valor ?? 0), 0),
+        previsao: prev,
+      };
+    });
+  }, [lista]);
+
+  const mudarStatus = useMutation({
+    mutationFn: async ({ ids, status }: { ids: string[]; status: Status }) => {
+      const extra = status === "entregue" ? { data_entrega: new Date().toISOString().slice(0, 10) } : {};
+      const { error } = await supabase.from("servicos").update({ status, ...extra }).in("id", ids);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Status atualizado");
+      queryClient.invalidateQueries({ queryKey: ["servicos"] });
+    },
+    onError: () => toast.error("Não foi possível atualizar o status."),
+  });
+
+  const alternar = (k: string) =>
+    setAbertas((a) => {
+      const n = new Set(a);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+
   const apagar = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("servicos").delete().eq("id", id);
@@ -118,6 +170,7 @@ function Servicos() {
           className="font-display tracking-wide"
           onClick={() => {
             setEditando(null);
+            setPredef(null);
             setDialogo(true);
           }}
         >
@@ -149,6 +202,14 @@ function Servicos() {
             ))}
           </SelectContent>
         </Select>
+        <div className="flex rounded-md border border-border p-0.5">
+          <Button size="sm" variant={visao === "os" ? "default" : "ghost"} onClick={() => setVisao("os")} className="gap-1">
+            <Layers className="size-4" /> Por OS
+          </Button>
+          <Button size="sm" variant={visao === "lista" ? "default" : "ghost"} onClick={() => setVisao("lista")} className="gap-1">
+            <List className="size-4" /> Lista detalhada
+          </Button>
+        </div>
         <p className="num text-xs text-muted-foreground">
           {lista.length} pedidos · {fmtNum(totais.area)} m² · {fmtMoeda(totais.valor)}
         </p>
@@ -166,6 +227,132 @@ function Servicos() {
           <p className="mt-1 text-sm text-muted-foreground">
             Ajuste a pesquisa ou cadastre um novo serviço.
           </p>
+        </div>
+      ) : visao === "os" ? (
+        <div className="space-y-3">
+          {grupos.map((g) => {
+            const aberta = abertas.has(g.chave);
+            const tudoEntregue = g.total > 0 && g.entregues === g.total;
+            return (
+              <div key={g.chave} className="panel overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => alternar(g.chave)}
+                  className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 text-left hover:bg-accent/40"
+                >
+                  {aberta ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                  <span className="num font-display text-lg font-bold">
+                    {g.os ? `OS ${g.os}` : `Pedido #${g.itens[0].numero_pedido}`}
+                  </span>
+                  <span className="min-w-40 flex-1 font-medium">
+                    {g.cliente}
+                    {g.vendedor && <span className="text-xs text-muted-foreground"> · Vend. {g.vendedor}</span>}
+                  </span>
+                  <span className="num text-xs text-muted-foreground">{g.itens.length} {g.itens.length === 1 ? "serviço" : "serviços"}</span>
+                  <span className="num text-xs">{fmtNum(g.area)} m²</span>
+                  <span className="num text-xs">Prev. {fmtData(g.previsao)}</span>
+                  <span className="num text-sm font-semibold">{fmtMoeda(g.valor)}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs ${tudoEntregue ? statusInfo("entregue").token : "border-border"}`}>
+                    {tudoEntregue ? "Entregue" : `${g.entregues}/${g.total} entregues`}
+                  </span>
+                </button>
+                {aberta && (
+                  <div className="border-t border-border bg-background/40 p-4">
+                    <div className="mb-3 flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="gap-1"
+                        onClick={() => {
+                          setEditando(null);
+                          setPredef({
+                            cliente_id: g.cliente_id,
+                            cliente_nome: g.cliente,
+                            numero_os: g.os,
+                            vendedor: g.vendedor,
+                            previsao_entrega: g.previsao ?? undefined,
+                          });
+                          setDialogo(true);
+                        }}
+                      >
+                        <Plus className="size-4" /> Adicionar serviço nesta OS
+                      </Button>
+                      {!tudoEntregue && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-1"
+                          disabled={mudarStatus.isPending}
+                          onClick={() =>
+                            mudarStatus.mutate({
+                              ids: g.itens.filter((i) => i.status !== "cancelado" && i.status !== "entregue").map((i) => i.id),
+                              status: "entregue",
+                            })
+                          }
+                        >
+                          <PackageCheck className="size-4" /> Marcar OS inteira como entregue
+                        </Button>
+                      )}
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[760px] text-sm">
+                        <thead>
+                          <tr className="border-b border-border text-left">
+                            {["Pedido", "Material", "Medidas", "m²", "Status", "Valor", ""].map((h) => (
+                              <th key={h} className="label-caps px-3 py-2">{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {g.itens.map((s) => (
+                            <tr key={s.id} className="border-b border-border/60 last:border-0">
+                              <td className="num px-3 py-2 font-semibold">#{s.numero_pedido}</td>
+                              <td className="px-3 py-2">{materialLabel(s.material, s.material_outro)}</td>
+                              <td className="num px-3 py-2 text-xs">
+                                {fmtNum(Number(s.largura))} × {fmtNum(Number(s.altura))} m · {s.quantidade}x
+                              </td>
+                              <td className="num px-3 py-2">{fmtNum(Number(s.area ?? 0))}</td>
+                              <td className="px-3 py-2">
+                                <Select
+                                  value={s.status}
+                                  onValueChange={(v) => mudarStatus.mutate({ ids: [s.id], status: v as Status })}
+                                >
+                                  <SelectTrigger className={`h-8 w-44 text-xs ${statusInfo(s.status).token}`}>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {STATUS_LIST.map((st) => (
+                                      <SelectItem key={st.value} value={st.value}>{st.label}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </td>
+                              <td className="num px-3 py-2">{fmtMoeda(Number(s.valor ?? 0))}</td>
+                              <td className="px-3 py-2">
+                                <div className="flex justify-end gap-1">
+                                  <Button asChild variant="ghost" size="icon" aria-label="Ver ordem de serviço">
+                                    <Link to="/os/$id" params={{ id: s.id }}><FileText className="size-4" /></Link>
+                                  </Button>
+                                  <Button variant="ghost" size="icon" aria-label="Editar serviço" onClick={() => { setPredef(null); setEditando(s); setDialogo(true); }}>
+                                    <Pencil className="size-4" />
+                                  </Button>
+                                  {isAdmin && (
+                                    <Button variant="ghost" size="icon" aria-label="Remover serviço" className="text-destructive hover:text-destructive" onClick={() => setExcluir(s)}>
+                                      <Trash2 className="size-4" />
+                                    </Button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="panel overflow-x-auto">
@@ -218,6 +405,7 @@ function Servicos() {
                           size="icon"
                           aria-label="Editar pedido"
                           onClick={() => {
+                            setPredef(null);
                             setEditando(s);
                             setDialogo(true);
                           }}
@@ -245,7 +433,7 @@ function Servicos() {
         </div>
       )}
 
-      <ServicoDialog aberto={dialogo} onOpenChange={setDialogo} servico={editando} />
+      <ServicoDialog aberto={dialogo} onOpenChange={setDialogo} servico={editando} predefinido={predef} />
 
       <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
         <AlertDialogContent>

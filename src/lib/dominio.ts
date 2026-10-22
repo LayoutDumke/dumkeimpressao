@@ -24,6 +24,20 @@ export const KANBAN_STATUS: Status[] = [
   "entregue",
 ];
 
+export type Prioridade = "normal" | "urgente" | "critico";
+
+export const PRIORIDADES: { value: Prioridade; label: string; token: string; dot: string; borda: string }[] = [
+  { value: "normal", label: "Normal", token: "bg-st-entregue/15 text-st-entregue border-st-entregue/40", dot: "bg-st-entregue", borda: "border-l-st-entregue" },
+  { value: "urgente", label: "Urgente", token: "bg-st-acabamento/15 text-st-acabamento border-st-acabamento/40", dot: "bg-st-acabamento", borda: "border-l-st-acabamento" },
+  { value: "critico", label: "Crítico", token: "bg-st-cancelado/15 text-st-cancelado border-st-cancelado/40", dot: "bg-st-cancelado", borda: "border-l-st-cancelado" },
+];
+
+export const PESO_PRIORIDADE: Record<Prioridade, number> = { critico: 0, urgente: 1, normal: 2 };
+
+export function prioridadeInfo(prioridade?: string | null) {
+  return PRIORIDADES.find((p) => p.value === prioridade) ?? PRIORIDADES[0]!;
+}
+
 export const MATERIAIS: { value: Material; label: string }[] = [
   { value: "lona", label: "Lona" },
   { value: "adesivo", label: "Adesivo" },

@@ -6,12 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServicos, type Servico } from "@/lib/dados";
 import {
   KANBAN_STATUS,
+  PESO_PRIORIDADE,
   fmtData,
   fmtNum,
   materialLabel,
+  prioridadeInfo,
   statusInfo,
   statusLabel,
   hojeISO,
+  type Prioridade,
   type Status,
 } from "@/lib/dominio";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,7 +49,13 @@ function Quadro() {
     const lista = (servicos ?? []).filter((s) => s.status !== "cancelado");
     return KANBAN_STATUS.map((st) => ({
       status: st,
-      itens: lista.filter((s) => s.status === st),
+      itens: lista
+        .filter((s) => s.status === st)
+        .sort(
+          (a, b) =>
+            PESO_PRIORIDADE[(a.prioridade as Prioridade) ?? "normal"] -
+            PESO_PRIORIDADE[(b.prioridade as Prioridade) ?? "normal"],
+        ),
     }));
   }, [servicos]);
 
@@ -128,6 +137,10 @@ function Quadro() {
                     onDragStart={() => setArrastando(s.id)}
                     onDragEnd={() => setArrastando(null)}
                     className={`cursor-grab rounded-md border border-border bg-card p-3 text-sm active:cursor-grabbing ${
+                      s.prioridade && s.prioridade !== "normal"
+                        ? `border-l-4 ${prioridadeInfo(s.prioridade).borda}`
+                        : ""
+                    } ${
                       arrastando === s.id ? "opacity-50" : ""
                     }`}
                   >
@@ -139,7 +152,15 @@ function Quadro() {
                       >
                         #{s.numero_pedido}
                       </Link>
-                      <GripVertical className="size-3.5 text-muted-foreground" aria-hidden />
+                      <div className="flex items-center gap-1.5">
+                        {s.prioridade !== "normal" && (
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
+                            <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
+                            {prioridadeInfo(s.prioridade).label}
+                          </span>
+                        )}
+                        <GripVertical className="size-3.5 text-muted-foreground" aria-hidden />
+                      </div>
                     </div>
                     <p className="mt-1 truncate font-medium">{s.clientes?.nome ?? "Sem cliente"}</p>
                     <p className="text-xs text-muted-foreground">

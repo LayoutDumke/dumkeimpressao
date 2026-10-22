@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useClientes, useMaquinas, useOperadores, type Servico } from "@/lib/dados";
-import { MATERIAIS, STATUS_LIST, fmtNum, hojeISO, type Material, type Status } from "@/lib/dominio";
+import { MATERIAIS, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
 import { Loader2, Upload } from "lucide-react";
 
 type FormState = {
@@ -44,6 +44,7 @@ type FormState = {
   estoque_item_id: string;
   operador_id: string;
   status: Status;
+  prioridade: Prioridade;
   observacao: string;
 };
 
@@ -65,6 +66,7 @@ const vazio = (): FormState => ({
   estoque_item_id: "",
   operador_id: "",
   status: "entrada",
+  prioridade: "normal",
   observacao: "",
 });
 
@@ -131,6 +133,7 @@ export function ServicoDialog({
         estoque_item_id: servico.estoque_item_id ?? "",
         operador_id: servico.operador_id ?? "",
         status: servico.status,
+        prioridade: (servico.prioridade as Prioridade) ?? "normal",
         observacao: servico.observacao ?? "",
       });
     } else if (predefinido) {
@@ -213,6 +216,7 @@ export function ServicoDialog({
         estoque_item_id: form.estoque_item_id || null,
         operador_id: form.operador_id || null,
         status: form.status,
+        prioridade: form.prioridade,
         observacao: v.observacao.trim() || null,
         arte_path,
       };
@@ -424,6 +428,24 @@ export function ServicoDialog({
             </Select>
           </div>
 
+          <div className="space-y-2">
+            <Label>Prioridade</Label>
+            <Select value={form.prioridade} onValueChange={(v) => set("prioridade", v as Prioridade)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PRIORIDADES.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    <span className="flex items-center gap-2">
+                      <span className={`size-2 rounded-full ${p.dot}`} />
+                      {p.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="previsao">Previsão de entrega</Label>
             <Input id="previsao" type="date" value={form.previsao_entrega} onChange={(e) => set("previsao_entrega", e.target.value)} />

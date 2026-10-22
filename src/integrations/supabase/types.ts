@@ -376,6 +376,7 @@ export type Database = {
           observacao: string | null
           operador_id: string | null
           previsao_entrega: string | null
+          prioridade: string
           quantidade: number
           status: Database["public"]["Enums"]["servico_status"]
           updated_at: string
@@ -404,6 +405,7 @@ export type Database = {
           observacao?: string | null
           operador_id?: string | null
           previsao_entrega?: string | null
+          prioridade?: string
           quantidade?: number
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string
@@ -432,6 +434,7 @@ export type Database = {
           observacao?: string | null
           operador_id?: string | null
           previsao_entrega?: string | null
+          prioridade?: string
           quantidade?: number
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string

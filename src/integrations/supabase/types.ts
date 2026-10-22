@@ -256,6 +256,27 @@ export type Database = {
         }
         Relationships: []
       }
+      placar_coca: {
+        Row: {
+          id: number
+          quantidade: number
+          updated_at: string
+          visivel: boolean
+        }
+        Insert: {
+          id?: number
+          quantidade?: number
+          updated_at?: string
+          visivel?: boolean
+        }
+        Update: {
+          id?: number
+          quantidade?: number
+          updated_at?: string
+          visivel?: boolean
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           ativo: boolean

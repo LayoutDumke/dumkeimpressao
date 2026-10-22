@@ -6,12 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServicos, type Servico } from "@/lib/dados";
 import {
   KANBAN_STATUS,
+  PESO_PRIORIDADE,
   fmtData,
   fmtNum,
   materialLabel,
+  prioridadeInfo,
   statusInfo,
   statusLabel,
   hojeISO,
+  type Prioridade,
   type Status,
 } from "@/lib/dominio";
 import { Skeleton } from "@/components/ui/skeleton";

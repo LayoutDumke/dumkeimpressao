@@ -429,6 +429,24 @@ export function ServicoDialog({
           </div>
 
           <div className="space-y-2">
+            <Label>Prioridade</Label>
+            <Select value={form.prioridade} onValueChange={(v) => set("prioridade", v as Prioridade)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PRIORIDADES.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    <span className="flex items-center gap-2">
+                      <span className={`size-2 rounded-full ${p.dot}`} />
+                      {p.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="previsao">Previsão de entrega</Label>
             <Input id="previsao" type="date" value={form.previsao_entrega} onChange={(e) => set("previsao_entrega", e.target.value)} />
           </div>

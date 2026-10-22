@@ -309,7 +309,15 @@ function Servicos() {
                         <tbody>
                           {g.itens.map((s) => (
                             <tr key={s.id} className="border-b border-border/60 last:border-0">
-                              <td className="num px-3 py-2 font-semibold">#{s.numero_pedido}</td>
+                              <td className="num px-3 py-2 font-semibold">
+                                #{s.numero_pedido}
+                                {s.prioridade !== "normal" && (
+                                  <span className={`ml-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
+                                    <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
+                                    {prioridadeInfo(s.prioridade).label}
+                                  </span>
+                                )}
+                              </td>
                               <td className="px-3 py-2">{materialLabel(s.material, s.material_outro)}</td>
                               <td className="num px-3 py-2 text-xs">
                                 {fmtNum(Number(s.largura))} × {fmtNum(Number(s.altura))} m · {s.quantidade}x
@@ -376,7 +384,15 @@ function Servicos() {
                 const info = statusInfo(s.status);
                 return (
                   <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-accent/40">
-                    <td className="num px-4 py-3 font-semibold">#{s.numero_pedido}</td>
+                    <td className="num px-4 py-3 font-semibold">
+                      #{s.numero_pedido}
+                      {s.prioridade !== "normal" && (
+                        <span className={`ml-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
+                          <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
+                          {prioridadeInfo(s.prioridade).label}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <p className="font-medium">{s.clientes?.nome ?? "—"}</p>
                       {s.clientes?.empresa && (

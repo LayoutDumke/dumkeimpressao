@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useClientes, useMaquinas, useOperadores, type Servico } from "@/lib/dados";
-import { MATERIAIS, STATUS_LIST, fmtNum, hojeISO, type Material, type Status } from "@/lib/dominio";
+import { MATERIAIS, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
 import { Loader2, Upload } from "lucide-react";
 
 type FormState = {

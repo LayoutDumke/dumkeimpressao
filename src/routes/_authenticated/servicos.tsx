@@ -10,6 +10,7 @@ import {
   fmtMoeda,
   fmtNum,
   materialLabel,
+  prioridadeInfo,
   statusInfo,
   statusLabel,
   type Status,

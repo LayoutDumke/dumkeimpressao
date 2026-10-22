@@ -136,7 +136,7 @@ function Quadro() {
                     draggable
                     onDragStart={() => setArrastando(s.id)}
                     onDragEnd={() => setArrastando(null)}
-                    className={`cursor-grab rounded-md border border-border bg-card p-3 text-sm active:cursor-grabbing border-l-4 ${prioridadeInfo(s.prioridade).dot.replace("bg-", "border-l-")} ${
+                    className={`cursor-grab rounded-md border border-border bg-card p-3 text-sm active:cursor-grabbing border-l-4 ${prioridadeInfo(s.prioridade).borda} ${
                       arrastando === s.id ? "opacity-50" : ""
                     }`}
                   >

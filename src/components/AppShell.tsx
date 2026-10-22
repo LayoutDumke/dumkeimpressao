@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EMPRESA } from "@/lib/dominio";
 import { cn } from "@/lib/utils";
+import { PlacarCoca } from "@/components/PlacarCoca";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -101,6 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button variant="ghost" className="mt-1 w-full justify-start gap-3 text-sm" onClick={sair}>
             <LogOut className="size-4" aria-hidden /> Sair
           </Button>
+          <PlacarCoca />
         </div>
       </aside>
 

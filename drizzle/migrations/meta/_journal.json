@@ -29,6 +29,13 @@
       "when": 1792661372568,
       "tag": "0003_servicos_prioridade",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792694521243,
+      "tag": "0004_placar_coca",
+      "breakpoints": true
     }
   ]
 }

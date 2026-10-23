@@ -1,3 +1,4 @@
+import { PreviewThumb } from "@/components/PreviewThumb";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -310,7 +311,7 @@ function Servicos() {
                           {g.itens.map((s) => (
                             <tr key={s.id} className="border-b border-border/60 last:border-0">
                               <td className="num px-3 py-2 font-semibold">
-                                #{s.numero_pedido}
+                                <span className="inline-flex items-center gap-2"><PreviewThumb path={s.preview_path} className="size-9" />#{s.numero_pedido}</span>
                                 {s.prioridade !== "normal" && (
                                   <span className={`ml-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
                                     <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
@@ -385,11 +386,11 @@ function Servicos() {
                 return (
                   <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-accent/40">
                     <td className="px-4 py-3">
-                      <p className="font-display font-bold leading-tight">{s.clientes?.nome ?? "—"}</p>
+                      <div className="flex items-center gap-3"><PreviewThumb path={s.preview_path} /><div><p className="font-display font-bold leading-tight">{s.clientes?.nome ?? "—"}</p>
                       <p className="num text-xs text-muted-foreground">
                         {s.numero_os ? `OS ${s.numero_os}` : `Pedido #${s.numero_pedido}`}
                         {s.clientes?.empresa ? ` · ${s.clientes.empresa}` : ""}
-                      </p>
+                      </p></div></div>
                     </td>
                     <td className="num px-4 py-3 text-xs">
                       #{s.numero_pedido}

@@ -1,3 +1,4 @@
+import { PreviewThumb } from "@/components/PreviewThumb";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -162,6 +163,7 @@ function Quadro() {
                         <GripVertical className="size-3.5 text-muted-foreground" aria-hidden />
                       </div>
                     </div>
+                    {s.preview_path && <div className="mt-2"><PreviewThumb path={s.preview_path} className="h-20 w-full" /></div>}
                     <p className="mt-1 truncate font-medium">{s.clientes?.nome ?? "Sem cliente"}</p>
                     <p className="text-xs text-muted-foreground">
                       {materialLabel(s.material, s.material_outro)} ·{" "}

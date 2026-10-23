@@ -396,6 +396,7 @@ export type Database = {
           numero_pedido: number
           observacao: string | null
           operador_id: string | null
+          preview_path: string | null
           previsao_entrega: string | null
           prioridade: string
           quantidade: number
@@ -425,6 +426,7 @@ export type Database = {
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
+          preview_path?: string | null
           previsao_entrega?: string | null
           prioridade?: string
           quantidade?: number
@@ -454,6 +456,7 @@ export type Database = {
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
+          preview_path?: string | null
           previsao_entrega?: string | null
           prioridade?: string
           quantidade?: number

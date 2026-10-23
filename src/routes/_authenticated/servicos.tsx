@@ -244,12 +244,12 @@ function Servicos() {
                   className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 text-left hover:bg-accent/40"
                 >
                   {aberta ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                  <span className="num font-display text-lg font-bold">
-                    {g.os ? `OS ${g.os}` : `Pedido #${g.primeiro.numero_pedido}`}
-                  </span>
-                  <span className="min-w-40 flex-1 font-medium">
-                    {g.cliente}
-                    {g.vendedor && <span className="text-xs text-muted-foreground"> · Vend. {g.vendedor}</span>}
+                  <span className="min-w-48 flex-1">
+                    <span className="block font-display text-lg font-bold leading-tight">{g.cliente}</span>
+                    <span className="num block text-xs text-muted-foreground">
+                      {g.os ? `OS ${g.os}` : `Pedido #${g.primeiro.numero_pedido}`}
+                      {g.vendedor && ` · Vend. ${g.vendedor}`}
+                    </span>
                   </span>
                   <span className="num text-xs text-muted-foreground">{g.itens.length} {g.itens.length === 1 ? "serviço" : "serviços"}</span>
                   <span className="num text-xs">{fmtNum(g.area)} m²</span>

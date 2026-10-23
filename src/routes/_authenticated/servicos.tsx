@@ -384,19 +384,20 @@ function Servicos() {
                 const info = statusInfo(s.status);
                 return (
                   <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-accent/40">
-                    <td className="num px-4 py-3 font-semibold">
+                    <td className="px-4 py-3">
+                      <p className="font-display font-bold leading-tight">{s.clientes?.nome ?? "—"}</p>
+                      <p className="num text-xs text-muted-foreground">
+                        {s.numero_os ? `OS ${s.numero_os}` : `Pedido #${s.numero_pedido}`}
+                        {s.clientes?.empresa ? ` · ${s.clientes.empresa}` : ""}
+                      </p>
+                    </td>
+                    <td className="num px-4 py-3 text-xs">
                       #{s.numero_pedido}
                       {s.prioridade !== "normal" && (
                         <span className={`ml-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
                           <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
                           {prioridadeInfo(s.prioridade).label}
                         </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{s.clientes?.nome ?? "—"}</p>
-                      {s.clientes?.empresa && (
-                        <p className="text-xs text-muted-foreground">{s.clientes.empresa}</p>
                       )}
                     </td>
                     <td className="px-4 py-3">{materialLabel(s.material, s.material_outro)}</td>

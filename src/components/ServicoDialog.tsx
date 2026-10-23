@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/select";
 import { useClientes, useMaquinas, useOperadores, type Servico } from "@/lib/dados";
 import { MATERIAIS, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Upload, ImageIcon } from "lucide-react";
+import { usePreviewUrl } from "@/components/PreviewThumb";
 
 type FormState = {
   cliente_id: string;
@@ -110,10 +111,24 @@ export function ServicoDialog({
   const [form, setForm] = useState<FormState>(vazio);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [maisUm, setMaisUm] = useState(false);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [previewRemovido, setPreviewRemovido] = useState(false);
+  const [arrastando, setArrastando] = useState(false);
+  const { data: previewExistente } = usePreviewUrl(previewRemovido ? null : servico?.preview_path);
+  const localUrl = useMemo(() => (previewFile ? URL.createObjectURL(previewFile) : null), [previewFile]);
+  useEffect(() => () => { if (localUrl) URL.revokeObjectURL(localUrl); }, [localUrl]);
+  const previewSrc = localUrl ?? previewExistente ?? null;
+  function escolherPreview(f: File) {
+    if (f.size > 10 * 1024 * 1024) { toast.error("Imagem maior que 10 MB"); return; }
+    setPreviewFile(f);
+    setPreviewRemovido(false);
+  }
 
   useEffect(() => {
     if (!aberto) return;
     setArquivo(null);
+    setPreviewFile(null);
+    setPreviewRemovido(false);
     if (servico) {
       setForm({
         cliente_id: servico.cliente_id ?? "",
@@ -197,6 +212,16 @@ export function ServicoDialog({
         arte_path = caminho;
       }
 
+      let preview_path = previewRemovido ? null : (servico?.preview_path ?? null);
+      if (previewFile) {
+        const ext = previewFile.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+        const caminho = `previews/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("artes").upload(caminho, previewFile, {
+          contentType: previewFile.type || "image/png",
+        });
+        if (error) throw new Error("Falha ao enviar o preview");
+        preview_path = caminho;
+      }
 
       const payload = {
         cliente_id: v.cliente_id,
@@ -219,6 +244,7 @@ export function ServicoDialog({
         prioridade: form.prioridade,
         observacao: v.observacao.trim() || null,
         arte_path,
+        preview_path,
       };
 
       if (servico) {
@@ -453,6 +479,40 @@ export function ServicoDialog({
           <div className="space-y-2">
             <Label htmlFor="entrega">Data de entrega</Label>
             <Input id="entrega" type="date" value={form.data_entrega} onChange={(e) => set("data_entrega", e.target.value)} />
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Preview (cole com Ctrl+V ou arraste uma imagem)</Label>
+            <div
+              tabIndex={0}
+              onPaste={(e) => {
+                const f = Array.from(e.clipboardData.files).find((x) => x.type.startsWith("image/"));
+                if (f) { e.preventDefault(); escolherPreview(f); }
+              }}
+              onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
+              onDragLeave={() => setArrastando(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setArrastando(false);
+                const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/"));
+                if (f) escolherPreview(f); else toast.error("Solte uma imagem");
+              }}
+              className={`flex min-h-28 items-center justify-center gap-3 rounded-md border-2 border-dashed p-3 text-sm text-muted-foreground outline-none focus:border-primary ${arrastando ? "border-primary bg-accent/40" : "border-border"}`}
+            >
+              {previewSrc ? (
+                <div className="flex w-full items-center gap-3">
+                  <img src={previewSrc} alt="Preview" className="h-24 max-w-[200px] rounded object-contain" />
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs">Clique aqui e cole outra imagem para trocar.</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => { setPreviewFile(null); setPreviewRemovido(true); }}>
+                      Remover preview
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <span className="flex items-center gap-2"><ImageIcon className="size-4" /> Clique aqui e cole (Ctrl+V) ou arraste a imagem</span>
+              )}
+            </div>
           </div>
 
           <div className="space-y-2 sm:col-span-2">

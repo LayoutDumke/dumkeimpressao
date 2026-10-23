@@ -244,12 +244,12 @@ function Servicos() {
                   className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 text-left hover:bg-accent/40"
                 >
                   {aberta ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                  <span className="num font-display text-lg font-bold">
-                    {g.os ? `OS ${g.os}` : `Pedido #${g.primeiro.numero_pedido}`}
-                  </span>
-                  <span className="min-w-40 flex-1 font-medium">
-                    {g.cliente}
-                    {g.vendedor && <span className="text-xs text-muted-foreground"> · Vend. {g.vendedor}</span>}
+                  <span className="min-w-48 flex-1">
+                    <span className="block font-display text-lg font-bold leading-tight">{g.cliente}</span>
+                    <span className="num block text-xs text-muted-foreground">
+                      {g.os ? `OS ${g.os}` : `Pedido #${g.primeiro.numero_pedido}`}
+                      {g.vendedor && ` · Vend. ${g.vendedor}`}
+                    </span>
                   </span>
                   <span className="num text-xs text-muted-foreground">{g.itens.length} {g.itens.length === 1 ? "serviço" : "serviços"}</span>
                   <span className="num text-xs">{fmtNum(g.area)} m²</span>
@@ -370,7 +370,7 @@ function Servicos() {
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b border-border text-left">
-                {["Pedido", "Cliente", "Material", "Medidas", "m²", "Entrada", "Previsão", "Status", "Valor", ""].map(
+                {["Cliente", "Pedido", "Material", "Medidas", "m²", "Entrada", "Previsão", "Status", "Valor", ""].map(
                   (h) => (
                     <th key={h} className="label-caps px-4 py-3">
                       {h}
@@ -384,19 +384,20 @@ function Servicos() {
                 const info = statusInfo(s.status);
                 return (
                   <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-accent/40">
-                    <td className="num px-4 py-3 font-semibold">
+                    <td className="px-4 py-3">
+                      <p className="font-display font-bold leading-tight">{s.clientes?.nome ?? "—"}</p>
+                      <p className="num text-xs text-muted-foreground">
+                        {s.numero_os ? `OS ${s.numero_os}` : `Pedido #${s.numero_pedido}`}
+                        {s.clientes?.empresa ? ` · ${s.clientes.empresa}` : ""}
+                      </p>
+                    </td>
+                    <td className="num px-4 py-3 text-xs">
                       #{s.numero_pedido}
                       {s.prioridade !== "normal" && (
                         <span className={`ml-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
                           <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
                           {prioridadeInfo(s.prioridade).label}
                         </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{s.clientes?.nome ?? "—"}</p>
-                      {s.clientes?.empresa && (
-                        <p className="text-xs text-muted-foreground">{s.clientes.empresa}</p>
                       )}
                     </td>
                     <td className="px-4 py-3">{materialLabel(s.material, s.material_outro)}</td>

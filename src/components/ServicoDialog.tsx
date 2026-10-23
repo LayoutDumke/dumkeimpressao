@@ -268,6 +268,7 @@ export function ServicoDialog({
       if (maisUm) {
         setMaisUm(false);
         setArquivo(null);
+        setPreviewFile(null);
         setForm((f) => ({ ...vazio(), cliente_id: f.cliente_id, vendedor: f.vendedor, numero_os: os ? String(os) : f.numero_os, previsao_entrega: f.previsao_entrega }));
         if (servico) onOpenChange(false);
         toast.info(`Adicione o próximo serviço na OS ${os ?? ""}`);

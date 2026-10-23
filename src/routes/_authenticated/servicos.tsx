@@ -370,7 +370,7 @@ function Servicos() {
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b border-border text-left">
-                {["Pedido", "Cliente", "Material", "Medidas", "m²", "Entrada", "Previsão", "Status", "Valor", ""].map(
+                {["Cliente", "Pedido", "Material", "Medidas", "m²", "Entrada", "Previsão", "Status", "Valor", ""].map(
                   (h) => (
                     <th key={h} className="label-caps px-4 py-3">
                       {h}

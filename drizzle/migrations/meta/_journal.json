@@ -43,6 +43,13 @@
       "when": 1792764109515,
       "tag": "0005_servicos_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793701234899,
+      "tag": "0006_baixa_parcial",
+      "breakpoints": true
     }
   ]
 }

@@ -310,6 +310,7 @@ export type Database = {
           created_at: string
           id: string
           observacao: string | null
+          quantidade: number | null
           servico_id: string
           usuario_id: string | null
         }
@@ -318,6 +319,7 @@ export type Database = {
           created_at?: string
           id?: string
           observacao?: string | null
+          quantidade?: number | null
           servico_id: string
           usuario_id?: string | null
         }
@@ -326,6 +328,7 @@ export type Database = {
           created_at?: string
           id?: string
           observacao?: string | null
+          quantidade?: number | null
           servico_id?: string
           usuario_id?: string | null
         }
@@ -400,6 +403,7 @@ export type Database = {
           previsao_entrega: string | null
           prioridade: string
           quantidade: number
+          quantidade_impressa: number
           status: Database["public"]["Enums"]["servico_status"]
           updated_at: string
           valor: number
@@ -430,6 +434,7 @@ export type Database = {
           previsao_entrega?: string | null
           prioridade?: string
           quantidade?: number
+          quantidade_impressa?: number
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string
           valor?: number
@@ -460,6 +465,7 @@ export type Database = {
           previsao_entrega?: string | null
           prioridade?: string
           quantidade?: number
+          quantidade_impressa?: number
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string
           valor?: number

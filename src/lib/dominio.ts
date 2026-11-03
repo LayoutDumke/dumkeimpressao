@@ -103,3 +103,15 @@ export const MESES = [
   "Novembro",
   "Dezembro",
 ];
+
+/** Semáforo de prazo: compara a previsão com hoje (fuso SP). */
+export function prazoInfo(previsao?: string | null, status?: Status) {
+  if (!previsao || status === "entregue" || status === "cancelado") return null;
+  const hoje = new Date(hojeISO() + "T00:00:00");
+  const alvo = new Date(previsao.slice(0, 10) + "T00:00:00");
+  const dias = Math.round((alvo.getTime() - hoje.getTime()) / 86400000);
+  if (dias < 0) return { dias, label: `Atrasado ${-dias}d`, token: "bg-st-cancelado/15 text-st-cancelado border-st-cancelado/40" };
+  if (dias === 0) return { dias, label: "Vence hoje", token: "bg-st-acabamento/15 text-st-acabamento border-st-acabamento/40" };
+  if (dias === 1) return { dias, label: "Amanhã", token: "bg-st-acabamento/10 text-st-acabamento border-st-acabamento/30" };
+  return { dias, label: `Em ${dias} dias`, token: "bg-muted text-muted-foreground border-border" };
+}

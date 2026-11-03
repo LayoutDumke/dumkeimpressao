@@ -8,7 +8,8 @@ import { STATUS_LIST, fmtData, fmtNum, materialLabel, statusInfo, type Status } 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Play, Printer, CheckCircle2, FileDown } from "lucide-react";
+import { Play, Printer, CheckCircle2, FileDown, ListPlus } from "lucide-react";
+import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
 
 export const Route = createFileRoute("/_authenticated/impressor")({
   head: () => ({
@@ -30,6 +31,7 @@ function Impressor() {
   const [filtro, setFiltro] = useState<Status | "todos">("todos");
   const [baixa, setBaixa] = useState<Servico | null>(null);
   const [obs, setObs] = useState("");
+  const [parcial, setParcial] = useState<Servico | null>(null);
 
   const log = useQuery({
     queryKey: ["baixas"],
@@ -115,13 +117,17 @@ function Impressor() {
                 <div><dt className="label-caps">Máquina / Operador</dt><dd>{s.maquinas?.nome ?? "—"} / {s.operadores?.nome ?? "—"}</dd></div>
                 <div><dt className="label-caps">Entrada → Previsão</dt><dd className="num">{fmtData(s.data_entrada)} → {fmtData(s.previsao_entrega)}</dd></div>
               </dl>
+              <Progresso s={s} />
               {s.observacao && <p className="rounded-md bg-muted p-2 text-sm">{s.observacao}</p>}
               <div className="flex flex-wrap gap-2">
                 {s.arte_path && (
                   <Button size="sm" variant="outline" onClick={() => abrirArte(s.arte_path!)}><FileDown className="mr-1 size-4" /> Arte</Button>
                 )}
+                {(s.quantidade_impressa ?? 0) < (s.quantidade ?? 0) && (
+                  <Button size="sm" onClick={() => setParcial(s)}><ListPlus className="mr-1 size-4" /> Registrar impressão</Button>
+                )}
                 {s.status === "arte" && (
-                  <Button size="sm" onClick={() => mudar.mutate({ s, status: "impressao", acao: "Marcado como impresso" })}>
+                  <Button size="sm" variant="outline" onClick={() => mudar.mutate({ s, status: "impressao", acao: "Marcado como impresso" })}>
                     <Printer className="mr-1 size-4" /> Marcar impresso
                   </Button>
                 )}
@@ -166,6 +172,7 @@ function Impressor() {
         </aside>
       </div>
 
+      <BaixaParcialDialog s={parcial} onClose={() => setParcial(null)} />
       <Dialog open={!!baixa} onOpenChange={(v) => !v && setBaixa(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Dar baixa — Pedido #{baixa?.numero_pedido}</DialogTitle></DialogHeader>

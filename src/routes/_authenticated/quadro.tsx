@@ -1,16 +1,19 @@
 import { PreviewThumb } from "@/components/PreviewThumb";
+import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useServicos, type Servico } from "@/lib/dados";
+import { useMaquinas, useServicos, type Servico } from "@/lib/dados";
 import {
   KANBAN_STATUS,
+  MATERIAIS,
   PESO_PRIORIDADE,
   fmtData,
   fmtNum,
   materialLabel,
+  prazoInfo,
   prioridadeInfo,
   statusInfo,
   statusLabel,
@@ -19,7 +22,10 @@ import {
   type Status,
 } from "@/lib/dominio";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GripVertical } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowRight, GripVertical, ListPlus } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/quadro")({
   head: () => ({
@@ -31,34 +37,70 @@ export const Route = createFileRoute("/_authenticated/quadro")({
           "Quadro estilo Kanban da produção: arraste os pedidos entre entrada, arte, impressão, acabamento, conferência e entrega.",
       },
       { property: "og:title", content: "Quadro de produção — Dumke Outdoors" },
-      {
-        property: "og:description",
-        content: "Acompanhe visualmente cada etapa da produção da gráfica.",
-      },
+      { property: "og:description", content: "Acompanhe visualmente cada etapa da produção da gráfica." },
     ],
   }),
   component: Quadro,
 });
 
+function diasAtras(n: number) {
+  const d = new Date(hojeISO() + "T00:00:00");
+  d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+
 function Quadro() {
   const { data: servicos, isLoading } = useServicos();
+  const { data: maquinas } = useMaquinas();
   const queryClient = useQueryClient();
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<Status | null>(null);
+  const [busca, setBusca] = useState("");
+  const [maquina, setMaquina] = useState("todas");
+  const [material, setMaterial] = useState("todos");
+  const [soUrgentes, setSoUrgentes] = useState(false);
+  const [todosEntregues, setTodosEntregues] = useState(false);
+  const [destaqueOS, setDestaqueOS] = useState<string | null>(null);
+  const [parcial, setParcial] = useState<Servico | null>(null);
+
+  const porOS = useMemo(() => {
+    const m = new Map<string, Servico[]>();
+    for (const s of servicos ?? []) {
+      if (!s.numero_os || s.status === "cancelado") continue;
+      const k = String(s.numero_os);
+      m.set(k, [...(m.get(k) ?? []), s].sort((a, b) => a.numero_pedido - b.numero_pedido));
+    }
+    return m;
+  }, [servicos]);
 
   const colunas = useMemo(() => {
-    const lista = (servicos ?? []).filter((s) => s.status !== "cancelado");
+    const q = busca.trim().toLowerCase();
+    const limite = diasAtras(2);
+    const lista = (servicos ?? []).filter((s) => {
+      if (s.status === "cancelado") return false;
+      if (maquina !== "todas" && s.maquina_id !== maquina) return false;
+      if (material !== "todos" && s.material !== material) return false;
+      if (soUrgentes && s.prioridade === "normal") return false;
+      if (s.status === "entregue" && !todosEntregues && (s.data_entrega ?? "") < limite) return false;
+      if (q) {
+        const txt = `${s.clientes?.nome ?? ""} ${s.numero_pedido} ${s.numero_os ?? ""}`.toLowerCase();
+        if (!txt.includes(q)) return false;
+      }
+      return true;
+    });
     return KANBAN_STATUS.map((st) => ({
       status: st,
       itens: lista
         .filter((s) => s.status === st)
-        .sort(
-          (a, b) =>
+        .sort((a, b) => {
+          const p =
             PESO_PRIORIDADE[(a.prioridade as Prioridade) ?? "normal"] -
-            PESO_PRIORIDADE[(b.prioridade as Prioridade) ?? "normal"],
-        ),
+            PESO_PRIORIDADE[(b.prioridade as Prioridade) ?? "normal"];
+          if (p) return p;
+          return (a.previsao_entrega ?? "9999").localeCompare(b.previsao_entrega ?? "9999");
+        }),
     }));
-  }, [servicos]);
+  }, [servicos, busca, maquina, material, soUrgentes, todosEntregues]);
 
   const mover = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: Status }) => {
@@ -100,14 +142,49 @@ function Quadro() {
         <span className="label-caps">Fluxo da produção</span>
         <h1 className="font-display text-3xl font-extrabold">Quadro de produção</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Arraste os cartões para mudar a etapa do pedido.
+          Arraste os cartões ou use a seta para avançar a etapa.
         </p>
       </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          className="w-56"
+          placeholder="Buscar cliente, pedido ou OS"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+        <Select value={maquina} onValueChange={setMaquina}>
+          <SelectTrigger className="w-44" aria-label="Máquina"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todas">Todas as máquinas</SelectItem>
+            {(maquinas ?? []).map((m) => (
+              <SelectItem key={m.id} value={m.id}>{m.nome}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={material} onValueChange={setMaterial}>
+          <SelectTrigger className="w-40" aria-label="Material"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos materiais</SelectItem>
+            {MATERIAIS.map((m) => (
+              <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button size="sm" variant={soUrgentes ? "default" : "outline"} onClick={() => setSoUrgentes((v) => !v)}>
+          Só urgentes/críticos
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setTodosEntregues((v) => !v)}>
+          {todosEntregues ? "Entregues: mostrar só recentes" : "Entregues: mostrar todos"}
+        </Button>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {colunas.map((col) => {
           const info = statusInfo(col.status);
           const area = col.itens.reduce((t, s) => t + Number(s.area ?? 0), 0);
+          const idx = KANBAN_STATUS.indexOf(col.status);
+          const proximo = KANBAN_STATUS[idx + 1];
           return (
             <section
               key={col.status}
@@ -128,55 +205,96 @@ function Quadro() {
                 </div>
                 <span className="num text-xs text-muted-foreground">{col.itens.length}</span>
               </div>
-              <p className="num mt-1 text-[11px] text-muted-foreground">{fmtNum(area)} m²</p>
+              <p className="num mt-1 text-[11px] text-muted-foreground">
+                {fmtNum(area)} m²{col.status === "entregue" && !todosEntregues ? " · últimos 2 dias" : ""}
+              </p>
 
               <div className="mt-3 flex flex-col gap-2">
-                {col.itens.map((s: Servico) => (
-                  <article
-                    key={s.id}
-                    draggable
-                    onDragStart={() => setArrastando(s.id)}
-                    onDragEnd={() => setArrastando(null)}
-                    className={`cursor-grab rounded-md border border-border bg-card p-3 text-sm active:cursor-grabbing ${
-                      s.prioridade && s.prioridade !== "normal"
-                        ? `border-l-4 ${prioridadeInfo(s.prioridade).borda}`
-                        : ""
-                    } ${
-                      arrastando === s.id ? "opacity-50" : ""
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        to="/os/$id"
-                        params={{ id: s.id }}
-                        className="num font-semibold text-primary hover:underline"
-                      >
-                        #{s.numero_pedido}
-                      </Link>
-                      <div className="flex items-center gap-1.5">
-                        {s.prioridade !== "normal" && (
-                          <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
-                            <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
-                            {prioridadeInfo(s.prioridade).label}
-                          </span>
-                        )}
-                        <GripVertical className="size-3.5 text-muted-foreground" aria-hidden />
+                {col.itens.map((s: Servico) => {
+                  const prazo = prazoInfo(s.previsao_entrega, s.status);
+                  const os = s.numero_os ? porOS.get(String(s.numero_os)) : undefined;
+                  const multi = os && os.length > 1;
+                  const prontos = os?.filter((x) => x.status === "conferencia" || x.status === "entregue").length ?? 0;
+                  const destacado = destaqueOS && String(s.numero_os) === destaqueOS;
+                  return (
+                    <article
+                      key={s.id}
+                      draggable
+                      onDragStart={() => setArrastando(s.id)}
+                      onDragEnd={() => setArrastando(null)}
+                      className={`cursor-grab rounded-md border bg-card p-3 text-sm active:cursor-grabbing ${
+                        destacado ? "border-primary ring-2 ring-primary" : "border-border"
+                      } ${
+                        s.prioridade && s.prioridade !== "normal"
+                          ? `border-l-4 ${prioridadeInfo(s.prioridade).borda}`
+                          : ""
+                      } ${arrastando === s.id ? "opacity-50" : ""}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          to="/os/$id"
+                          params={{ id: s.id }}
+                          className="num font-semibold text-primary hover:underline"
+                        >
+                          #{s.numero_pedido}
+                        </Link>
+                        <div className="flex items-center gap-1.5">
+                          {s.prioridade !== "normal" && (
+                            <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prioridadeInfo(s.prioridade).token}`}>
+                              <span className={`size-1.5 rounded-full ${prioridadeInfo(s.prioridade).dot}`} />
+                              {prioridadeInfo(s.prioridade).label}
+                            </span>
+                          )}
+                          <GripVertical className="size-3.5 text-muted-foreground" aria-hidden />
+                        </div>
                       </div>
-                    </div>
-                    {s.preview_path && <div className="mt-2"><PreviewThumb path={s.preview_path} className="h-20 w-full" /></div>}
-                    <p className="mt-1 truncate font-medium">{s.clientes?.nome ?? "Sem cliente"}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {materialLabel(s.material, s.material_outro)} ·{" "}
-                      <span className="num">{fmtNum(Number(s.area ?? 0))} m²</span>
-                    </p>
-                    <p className="num mt-2 text-[11px] text-muted-foreground">
-                      Previsão: {fmtData(s.previsao_entrega)}
-                    </p>
-                    {s.operadores?.nome && (
-                      <p className="mt-1 text-[11px] text-muted-foreground">{s.operadores.nome}</p>
-                    )}
-                  </article>
-                ))}
+                      {s.preview_path && <div className="mt-2"><PreviewThumb path={s.preview_path} className="h-20 w-full" /></div>}
+                      <p className="mt-1 truncate font-medium">{s.clientes?.nome ?? "Sem cliente"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {materialLabel(s.material, s.material_outro)} ·{" "}
+                        <span className="num">{fmtNum(Number(s.area ?? 0))} m²</span> · {s.quantidade} un
+                      </p>
+                      {multi && (
+                        <button
+                          type="button"
+                          onClick={() => setDestaqueOS((d) => (d === String(s.numero_os) ? null : String(s.numero_os)))}
+                          className="mt-1 text-left text-[11px] text-muted-foreground hover:text-primary"
+                          title="Destacar os outros itens desta OS"
+                        >
+                          OS {s.numero_os} · Item {os!.findIndex((x) => x.id === s.id) + 1} de {os!.length}
+                          {(s.status === "conferencia" || s.status === "entregue")
+                            ? prontos === os!.length ? " · OS completa" : ` · aguardando ${os!.length - prontos}`
+                            : ""}
+                        </button>
+                      )}
+                      <div className="mt-2"><Progresso s={s} compacto /></div>
+                      <div className="mt-2 flex items-center justify-between gap-1">
+                        {prazo ? (
+                          <span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prazo.token}`} title={`Previsão ${fmtData(s.previsao_entrega)}`}>
+                            {prazo.label}
+                          </span>
+                        ) : (
+                          <span className="num text-[11px] text-muted-foreground">{fmtData(s.previsao_entrega)}</span>
+                        )}
+                        <div className="flex gap-1">
+                          {(s.status === "entrada" || s.status === "arte") && (s.quantidade_impressa ?? 0) < (s.quantidade ?? 0) && (
+                            <Button size="icon" variant="ghost" className="size-7" title="Registrar impressão" onClick={() => setParcial(s)}>
+                              <ListPlus className="size-4" />
+                            </Button>
+                          )}
+                          {proximo && (
+                            <Button size="icon" variant="ghost" className="size-7" title={`Avançar para ${statusLabel(proximo)}`} onClick={() => mover.mutate({ id: s.id, status: proximo })}>
+                              <ArrowRight className="size-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {s.operadores?.nome && (
+                        <p className="mt-1 text-[11px] text-muted-foreground">{s.operadores.nome}</p>
+                      )}
+                    </article>
+                  );
+                })}
                 {col.itens.length === 0 && (
                   <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                     Sem pedidos
@@ -187,6 +305,7 @@ function Quadro() {
           );
         })}
       </div>
+      <BaixaParcialDialog s={parcial} onClose={() => setParcial(null)} />
     </div>
   );
 }

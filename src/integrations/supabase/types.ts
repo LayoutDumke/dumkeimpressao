@@ -60,6 +60,7 @@ export type Database = {
           fornecedor_id: string | null
           id: string
           item_id: string
+          lote: string | null
           nota_fiscal: string | null
           quantidade: number
           usuario_id: string | null
@@ -72,6 +73,7 @@ export type Database = {
           fornecedor_id?: string | null
           id?: string
           item_id: string
+          lote?: string | null
           nota_fiscal?: string | null
           quantidade: number
           usuario_id?: string | null
@@ -84,6 +86,7 @@ export type Database = {
           fornecedor_id?: string | null
           id?: string
           item_id?: string
+          lote?: string | null
           nota_fiscal?: string | null
           quantidade?: number
           usuario_id?: string | null
@@ -109,31 +112,37 @@ export type Database = {
       }
       estoque_itens: {
         Row: {
+          codigo: string | null
           created_at: string
           id: string
           material: Database["public"]["Enums"]["material_tipo"] | null
           minimo: number
           nome: string
+          padrao: boolean
           quantidade: number
           unidade: string
           updated_at: string
         }
         Insert: {
+          codigo?: string | null
           created_at?: string
           id?: string
           material?: Database["public"]["Enums"]["material_tipo"] | null
           minimo?: number
           nome: string
+          padrao?: boolean
           quantidade?: number
           unidade?: string
           updated_at?: string
         }
         Update: {
+          codigo?: string | null
           created_at?: string
           id?: string
           material?: Database["public"]["Enums"]["material_tipo"] | null
           minimo?: number
           nome?: string
+          padrao?: boolean
           quantidade?: number
           unidade?: string
           updated_at?: string
@@ -145,8 +154,10 @@ export type Database = {
           created_at: string
           id: string
           item_id: string
+          motivo: string
           observacao: string | null
           quantidade: number
+          servico_id: string | null
           tipo: string
           usuario_id: string | null
         }
@@ -154,8 +165,10 @@ export type Database = {
           created_at?: string
           id?: string
           item_id: string
+          motivo?: string
           observacao?: string | null
           quantidade: number
+          servico_id?: string | null
           tipo: string
           usuario_id?: string | null
         }
@@ -163,8 +176,10 @@ export type Database = {
           created_at?: string
           id?: string
           item_id?: string
+          motivo?: string
           observacao?: string | null
           quantidade?: number
+          servico_id?: string | null
           tipo?: string
           usuario_id?: string | null
         }
@@ -388,6 +403,7 @@ export type Database = {
           data_entrada: string
           data_entrega: string | null
           estoque_baixado: boolean
+          estoque_consumido: number
           estoque_item_id: string | null
           hora_entrada: string
           id: string
@@ -419,6 +435,7 @@ export type Database = {
           data_entrada?: string
           data_entrega?: string | null
           estoque_baixado?: boolean
+          estoque_consumido?: number
           estoque_item_id?: string | null
           hora_entrada?: string
           id?: string
@@ -450,6 +467,7 @@ export type Database = {
           data_entrada?: string
           data_entrega?: string | null
           estoque_baixado?: boolean
+          estoque_consumido?: number
           estoque_item_id?: string | null
           hora_entrada?: string
           id?: string

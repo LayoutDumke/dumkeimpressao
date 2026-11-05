@@ -50,6 +50,13 @@
       "when": 1793701234899,
       "tag": "0006_baixa_parcial",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793873737884,
+      "tag": "0007_estoque_integrado",
+      "breakpoints": true
     }
   ]
 }

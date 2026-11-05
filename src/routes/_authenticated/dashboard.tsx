@@ -103,7 +103,7 @@ function Dashboard() {
     const lista: Servico[] = servicos ?? [];
     const { ini, fim, ant } = intervalo(periodo, hoje);
     const atual = lista.filter((s) => noIntervalo(s, ini, fim));
-    const anterior = lista.filter((s) => noIntervalo(s, ant[0], ant[1]));
+    const anterior = lista.filter((s) => noIntervalo(s, ant[0]!, ant[1]!));
     const t = totais(atual);
     const ta = totais(anterior);
 
@@ -285,7 +285,7 @@ function Dashboard() {
           ) : (
             <ul className="mt-4 space-y-3">
               {m.clientes.map((c, i) => {
-                const max = m.clientes[0].valor || 1;
+                const max = m.clientes[0]?.valor || 1;
                 return (
                   <li key={c.chave}>
                     <div className="flex justify-between text-sm">

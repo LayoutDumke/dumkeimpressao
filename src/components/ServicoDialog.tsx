@@ -367,13 +367,15 @@ export function ServicoDialog({
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <Label>Baixar do estoque (automático ao imprimir)</Label>
-            <Select value={form.estoque_item_id || "nenhum"} onValueChange={(v) => set("estoque_item_id", v === "nenhum" ? "" : v)}>
+            <Label>Material do estoque (baixa automática a cada impressão)</Label>
+            <Select value={form.estoque_item_id || "auto"} onValueChange={(v) => set("estoque_item_id", v === "auto" ? "" : v)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="nenhum">Não baixar estoque</SelectItem>
+                <SelectItem value="auto">
+                  Automático{(() => { const p = (itensEstoque ?? []).find((i) => i.padrao && i.material === form.material); return p ? ` — ${p.nome}` : " (sem padrão para este material)"; })()}
+                </SelectItem>
                 {(itensEstoque ?? []).map((i) => (
                   <SelectItem key={i.id} value={i.id}>
                     {i.nome} ({fmtNum(Number(i.quantidade))} {i.unidade})
@@ -381,6 +383,20 @@ export function ServicoDialog({
                 ))}
               </SelectContent>
             </Select>
+            {(() => {
+              const item = (itensEstoque ?? []).find((i) => form.estoque_item_id ? i.id === form.estoque_item_id : i.padrao && i.material === form.material);
+              if (!item) return null;
+              const n = (v: string) => Number(String(v).replace(",", ".")) || 0;
+              const precisa = item.unidade === "un" ? n(String(form.quantidade)) : n(form.largura) * n(form.altura) * (n(String(form.quantidade)) || 1);
+              const tem = Number(item.quantidade);
+              if (!precisa) return null;
+              return (
+                <p className={`text-xs ${precisa > tem ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                  {precisa > tem ? "⚠ Material insuficiente: " : "Disponível: "}
+                  precisa {fmtNum(precisa)} {item.unidade}, tem {fmtNum(tem)} {item.unidade}
+                </p>
+              );
+            })()}
           </div>
 
 

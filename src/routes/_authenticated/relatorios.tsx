@@ -337,7 +337,7 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Filtro({ label, value, onChange, opcoes }: { label: string; value: string; onChange: (v: string) => void; opcoes: string[][] }) {
+function Filtro({ label, value, onChange, opcoes }: { label: string; value: string; onChange: (v: string) => void; opcoes: [string, string][] }) {
   return (
     <Campo label={label}>
       <Select value={value} onValueChange={onChange}>

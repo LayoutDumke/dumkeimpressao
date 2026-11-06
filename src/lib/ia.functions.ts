@@ -92,7 +92,7 @@ export const perguntarAssistente = createServerFn({ method: "POST" })
         instructions:
           "Você é o assistente da Dumke Outdoors, gráfica de impressão digital e comunicação visual (lonas, adesivos, banners, ACM, PVC, outdoors). " +
           "Ajuda atendimento, produção, acabamento, estoque e gestão: orçamentos e cálculo de m², aproveitamento de bobina, escolha de material, acabamentos (ilhós, bainha, solda, laminação), prioridades da fila, prazos e reposição de estoque. " +
-          "Responda em português do Brasil, de forma curta e prática, com listas quando ajudar. Use os dados reais do sistema abaixo quando a pergunta for sobre a operação; não invente pedidos. " +
+          "Responda em português do Brasil, de forma curta e prática, em texto simples (sem Markdown, sem tabelas, sem asteriscos); use listas com "- " quando ajudar. Use os dados reais do sistema abaixo quando a pergunta for sobre a operação; não invente pedidos. " +
           "Status: entrada=Aguardando liberação, arte=Em produção, impressao=Impresso, acabamento=Em acabamento, conferencia=Finalizado.\n\nDADOS DO SISTEMA:\n" + contexto,
         input: data.mensagens.map((m) => ({ role: m.role, content: m.content })),
       });

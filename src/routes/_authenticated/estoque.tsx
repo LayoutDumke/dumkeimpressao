@@ -104,7 +104,7 @@ function Estoque() {
 
   const lancar = useMutation({
     mutationFn: async () => {
-      if (!acao) return;
+      if (!acao) return "ok";
       const q = Number(qtd.replace(",", "."));
       if (!(q >= 0) || qtd.trim() === "") throw new Error("Informe uma quantidade válida");
       let tipo: "entrada" | "saida" = acao.tipo === "entrada" ? "entrada" : "saida";
@@ -121,6 +121,7 @@ function Estoque() {
         observacao: obs || (acao.tipo === "inventario" ? `Contagem: ${fmtNum(q)} ${acao.item.unidade}` : null),
       });
       if (error) throw error;
+      return "ok";
     },
     onSuccess: (r) => {
       toast.success(r === "igual" ? "Contagem confere com o sistema" : "Movimentação registrada");

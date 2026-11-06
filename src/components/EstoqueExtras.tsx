@@ -121,7 +121,7 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
     const { data, error } = await supabase.from("estoque_itens")
       .insert({ nome: lida.nome, material: lida.material as never, unidade: lida.unidade, codigo: lida.codigo })
       .select("id").single();
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await qc.invalidateQueries({ queryKey: ["estoque_itens"] });
     setF((x) => ({ ...x, item_id: data.id }));
     toast.success("Item criado");

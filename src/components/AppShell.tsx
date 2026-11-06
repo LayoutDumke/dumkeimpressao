@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Menu,
   X,
+  Sparkles,
 } from "lucide-react";
 
 const nav = [
@@ -26,6 +27,7 @@ const nav = [
   { to: "/quadro", label: "Quadro", icon: KanbanSquare },
   { to: "/impressor", label: "Impressor", icon: Printer },
   { to: "/estoque", label: "Estoque", icon: Package },
+  { to: "/assistente", label: "Assistente", icon: Sparkles },
   { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
   { to: "/cadastros", label: "Cadastros", icon: Users },
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck },

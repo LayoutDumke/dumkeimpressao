@@ -8,7 +8,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { AlertTriangle, Camera, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { lerEtiqueta, type Etiqueta } from "@/lib/ia.functions";
+
+function reduzir(file: File): Promise<string> {
+  return new Promise((ok, falha) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600;
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      ok(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => falha(new Error("Não foi possível abrir a imagem"));
+    img.src = URL.createObjectURL(file);
+  });
+}
 
 type ItemMin = { id: string; nome: string; unidade: string };
 
@@ -65,8 +84,48 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
   const compras = useCompras();
   const { data: fornecedores } = useFornecedores();
   const [aberto, setAberto] = useState(false);
-  const vazio = { item_id: "", fornecedor_id: "", quantidade: "", valor_unitario: "", data_compra: hojeISO(), validade: "", nota_fiscal: "" };
+  const vazio = { item_id: "", fornecedor_id: "", quantidade: "", valor_unitario: "", data_compra: hojeISO(), validade: "", nota_fiscal: "", lote: "" };
   const [f, setF] = useState(vazio);
+  const ler = useServerFn(lerEtiqueta);
+  const [lendo, setLendo] = useState(false);
+  const [lida, setLida] = useState<Etiqueta | null>(null);
+
+  async function lerFoto(file: File) {
+    setLendo(true);
+    try {
+      const imagem = await reduzir(file);
+      const e = await ler({ data: { imagem } });
+      setLida(e);
+      const alvo = e.nome.toLowerCase();
+      const achado = itens.find((i) => i.nome.toLowerCase() === alvo)
+        ?? itens.find((i) => alvo.includes(i.nome.toLowerCase()) || i.nome.toLowerCase().includes(alvo));
+      setF((x) => ({
+        ...x,
+        item_id: achado?.id ?? x.item_id,
+        quantidade: e.quantidade != null ? String(e.quantidade).replace(".", ",") : x.quantidade,
+        validade: e.validade ?? x.validade,
+        nota_fiscal: e.nota_fiscal ?? x.nota_fiscal,
+        lote: e.lote ?? x.lote,
+      }));
+      setAberto(true);
+      toast.success(achado ? `Etiqueta lida: ${achado.nome}` : "Etiqueta lida — item não encontrado, crie-o abaixo");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setLendo(false);
+    }
+  }
+
+  async function criarItemDaEtiqueta() {
+    if (!lida) return;
+    const { data, error } = await supabase.from("estoque_itens")
+      .insert({ nome: lida.nome, material: lida.material as never, unidade: lida.unidade, codigo: lida.codigo })
+      .select("id").single();
+    if (error) { toast.error(error.message); return; }
+    await qc.invalidateQueries({ queryKey: ["estoque_itens"] });
+    setF((x) => ({ ...x, item_id: data.id }));
+    toast.success("Item criado");
+  }
 
   const salvar = useMutation({
     mutationFn: async () => {
@@ -80,6 +139,7 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
         data_compra: f.data_compra,
         validade: f.validade || null,
         nota_fiscal: f.nota_fiscal || null,
+        lote: f.lote || null,
       });
       if (error) throw error;
     },
@@ -98,9 +158,18 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
     <section className="panel p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="label-caps">Compras</h2>
-        <Button size="sm" onClick={() => setAberto(true)}>
-          <ShoppingCart className="mr-1 size-4" /> Registrar compra
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={lendo} asChild>
+            <label className="cursor-pointer">
+              <Camera className="mr-1 size-4" /> {lendo ? "Lendo etiqueta…" : "Entrada por foto da etiqueta"}
+              <input type="file" accept="image/*" capture="environment" className="hidden"
+                onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) lerFoto(file); }} />
+            </label>
+          </Button>
+          <Button size="sm" onClick={() => { setLida(null); setAberto(true); }}>
+            <ShoppingCart className="mr-1 size-4" /> Registrar compra
+          </Button>
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -112,12 +181,13 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
               <th className="px-3 py-2">Qtd.</th>
               <th className="px-3 py-2">Total</th>
               <th className="px-3 py-2">Validade</th>
+              <th className="px-3 py-2">Lote</th>
               <th className="px-3 py-2">NF</th>
             </tr>
           </thead>
           <tbody>
             {(compras.data ?? []).length === 0 && (
-              <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Nenhuma compra registrada.</td></tr>
+              <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Nenhuma compra registrada.</td></tr>
             )}
             {(compras.data ?? []).map((c) => {
               const vence = c.validade ? diasAte(c.validade) : null;
@@ -129,6 +199,7 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
                   <td className="num px-3 py-2">{fmtNum(Number(c.quantidade))} {c.estoque_itens?.unidade}</td>
                   <td className="num px-3 py-2">{fmtMoeda(Number(c.quantidade) * Number(c.valor_unitario))}</td>
                   <td className={`num px-3 py-2 ${vence !== null && vence <= 30 ? "font-semibold text-destructive" : ""}`}>{fmtData(c.validade)}</td>
+                  <td className="px-3 py-2">{c.lote ?? "—"}</td>
                   <td className="px-3 py-2">{c.nota_fiscal ?? "—"}</td>
                 </tr>
               );
@@ -140,6 +211,14 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent>
           <DialogHeader><DialogTitle>Registrar compra</DialogTitle></DialogHeader>
+          {lida && (
+            <div className="rounded-md bg-muted p-3 text-xs">
+              <p><strong>Lido da etiqueta:</strong> {lida.nome}{lida.fabricante ? ` · ${lida.fabricante}` : ""}{lida.codigo ? ` · Cód. ${lida.codigo}` : ""}</p>
+              {lida.observacao && <p className="text-muted-foreground">{lida.observacao}</p>}
+              {!f.item_id && <Button size="sm" variant="outline" className="mt-2" onClick={criarItemDaEtiqueta}>Criar item “{lida.nome}”</Button>}
+              <p className="mt-1 text-muted-foreground">Confira os campos antes de salvar.</p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1">
               <Label>Item</Label>
@@ -163,7 +242,8 @@ export function ComprasSection({ itens }: { itens: ItemMin[] }) {
             <div className="space-y-1"><Label>Valor unitário (R$)</Label><Input inputMode="decimal" value={f.valor_unitario} onChange={(e) => setF({ ...f, valor_unitario: e.target.value })} /></div>
             <div className="space-y-1"><Label>Data da compra</Label><Input type="date" value={f.data_compra} onChange={(e) => setF({ ...f, data_compra: e.target.value })} /></div>
             <div className="space-y-1"><Label>Validade</Label><Input type="date" value={f.validade} onChange={(e) => setF({ ...f, validade: e.target.value })} /></div>
-            <div className="col-span-2 space-y-1"><Label>Nota fiscal</Label><Input value={f.nota_fiscal} onChange={(e) => setF({ ...f, nota_fiscal: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Lote</Label><Input value={f.lote} onChange={(e) => setF({ ...f, lote: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Nota fiscal</Label><Input value={f.nota_fiscal} onChange={(e) => setF({ ...f, nota_fiscal: e.target.value })} /></div>
           </div>
           <DialogFooter><Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>Salvar</Button></DialogFooter>
         </DialogContent>

@@ -115,3 +115,27 @@ export function prazoInfo(previsao?: string | null, status?: Status) {
   if (dias === 1) return { dias, label: "Amanhã", token: "bg-st-acabamento/10 text-st-acabamento border-st-acabamento/30" };
   return { dias, label: `Em ${dias} dias`, token: "bg-muted text-muted-foreground border-border" };
 }
+
+export type Processo = "impressao" | "recorte" | "impressao_recorte";
+export const PROCESSOS: { value: Processo; label: string }[] = [
+  { value: "impressao", label: "Só impressão" },
+  { value: "recorte", label: "Só recorte" },
+  { value: "impressao_recorte", label: "Impresso + recortado" },
+];
+export function processoLabel(p?: string | null) {
+  return PROCESSOS.find((x) => x.value === p)?.label ?? "Só impressão";
+}
+
+/** Consumo de bobina: escolhe a melhor orientação das peças na largura do rolo. */
+export function calcBobina(w: number, h: number, n: number, rolo?: number | null) {
+  if (!rolo || rolo <= 0 || w <= 0 || h <= 0 || n <= 0) return null;
+  const opc = [
+    { across: Math.floor(rolo / w), passo: h, girado: false },
+    { across: Math.floor(rolo / h), passo: w, girado: true },
+  ].filter((o) => o.across >= 1).map((o) => ({ ...o, linear: Math.ceil(n / o.across) * o.passo }));
+  if (!opc.length) return null;
+  const melhor = opc.reduce((a, b) => (b.linear < a.linear ? b : a));
+  const util = w * h * n;
+  const bruto = melhor.linear * rolo;
+  return { linear: melhor.linear, bruto, util, perda: bruto - util, aproveitamento: util / bruto, porLinha: melhor.across, girado: melhor.girado };
+}

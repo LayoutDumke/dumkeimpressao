@@ -36,6 +36,7 @@ type FormState = {
   previsao_entrega: string;
   data_entrega: string;
   material: Material;
+  processo: Processo;
   material_outro: string;
   largura: string;
   altura: string;
@@ -58,6 +59,7 @@ const vazio = (): FormState => ({
   previsao_entrega: "",
   data_entrega: "",
   material: "lona",
+  processo: "impressao",
   material_outro: "",
   largura: "",
   altura: "",
@@ -139,6 +141,7 @@ export function ServicoDialog({
         previsao_entrega: servico.previsao_entrega?.slice(0, 10) ?? "",
         data_entrega: servico.data_entrega?.slice(0, 10) ?? "",
         material: servico.material,
+        processo: ((servico as { processo?: string }).processo as Processo) ?? "impressao",
         material_outro: servico.material_outro ?? "",
         largura: String(servico.largura ?? ""),
         altura: String(servico.altura ?? ""),
@@ -232,6 +235,7 @@ export function ServicoDialog({
         previsao_entrega: form.previsao_entrega || null,
         data_entrega: form.status === "entregue" ? form.data_entrega || hojeISO() : form.data_entrega || null,
         material: form.material,
+        processo: form.processo,
         material_outro: form.material === "outro" ? v.material_outro || null : null,
         largura: v.largura,
         altura: v.altura,
@@ -356,6 +360,13 @@ export function ServicoDialog({
             </Select>
           </div>
           <div className="space-y-2">
+            <Label>Processo</Label>
+            <Select value={form.processo} onValueChange={(v) => set("processo", v as Processo)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{PROCESSOS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="material_outro">Especificar material</Label>
             <Input
               id="material_outro"
@@ -374,7 +385,7 @@ export function ServicoDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">
-                  Automático{(() => { const p = (itensEstoque ?? []).find((i) => i.padrao && i.material === form.material); return p ? ` — ${p.nome}` : " (sem padrão para este material)"; })()}
+                  Automático{(() => { const p = (itensEstoque ?? []).find((i) => i.padrao && i.material === form.material && usoOk(i.uso, form.processo)); return p ? ` — ${p.nome}` : " (sem padrão para este material)"; })()}
                 </SelectItem>
                 {(itensEstoque ?? []).map((i) => (
                   <SelectItem key={i.id} value={i.id}>
@@ -384,16 +395,27 @@ export function ServicoDialog({
               </SelectContent>
             </Select>
             {(() => {
-              const item = (itensEstoque ?? []).find((i) => form.estoque_item_id ? i.id === form.estoque_item_id : i.padrao && i.material === form.material);
+              const item = (itensEstoque ?? []).find((i) => form.estoque_item_id ? i.id === form.estoque_item_id : i.padrao && i.material === form.material && usoOk(i.uso, form.processo));
               if (!item) return null;
               const n = (v: string) => Number(String(v).replace(",", ".")) || 0;
-              const precisa = item.unidade === "un" ? n(String(form.quantidade)) : n(form.largura) * n(form.altura) * (n(String(form.quantidade)) || 1);
+              const qn = n(String(form.quantidade)) || 1;
+              const bob = calcBobina(n(form.largura), n(form.altura), qn, item.largura_rolo);
+              const fator = 1 + Number(item.perda_padrao ?? 0) / 100;
+              const precisa = (item.unidade === "un" ? qn
+                : bob && item.unidade === "m" ? bob.linear
+                : bob && item.unidade === "rolo" && item.comprimento_rolo ? bob.linear / Number(item.comprimento_rolo)
+                : bob ? bob.bruto : n(form.largura) * n(form.altura) * qn) * fator;
               const tem = Number(item.quantidade);
               if (!precisa) return null;
               return (
                 <p className={`text-xs ${precisa > tem ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
                   {precisa > tem ? "⚠ Material insuficiente: " : "Disponível: "}
                   precisa {fmtNum(precisa)} {item.unidade}, tem {fmtNum(tem)} {item.unidade}
+                  {bob && (
+                    <span className="block text-muted-foreground font-normal">
+                      Rolo {fmtNum(Number(item.largura_rolo))} m: {bob.porLinha} por linha{bob.girado ? " (peça girada)" : ""} · {fmtNum(bob.linear)} m lineares · aproveitamento {fmtNum(bob.aproveitamento * 100, 0)}% · refile {fmtNum(bob.perda)} m²
+                    </span>
+                  )}
                 </p>
               );
             })()}

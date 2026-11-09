@@ -71,7 +71,7 @@ function Impressor() {
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
   }
 
-  const todos = servicos ?? [];
+  const todos = (servicos ?? []).filter((s) => s.processo !== "recorte");
   const ativos = todos.filter((s) => ATIVOS.includes(s.status) && (filtro === "todos" || s.status === filtro));
   const pendentes = todos.filter((s) => s.status === "entrada");
 
@@ -107,6 +107,7 @@ function Impressor() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-display text-lg font-bold">Pedido #{s.numero_pedido} <span className="text-sm text-muted-foreground">· OS {s.numero_os ?? "—"}</span></p>
+                  {s.processo === "impressao_recorte" && <p className="text-xs font-semibold text-primary">Impresso + recortado — depois de imprimir, vai para o recorte</p>}
                   <p className="text-sm">{s.clientes?.nome}{s.clientes?.empresa ? ` — ${s.clientes.empresa}` : ""}</p>
                 </div>
                 <span className={`rounded-full border px-2 py-0.5 text-xs ${statusInfo(s.status).token}`}>{statusInfo(s.status).label}</span>

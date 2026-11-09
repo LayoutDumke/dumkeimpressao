@@ -23,9 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useClientes, useMaquinas, useOperadores, type Servico } from "@/lib/dados";
-import { MATERIAIS, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
+import { MATERIAIS, PROCESSOS, calcBobina, type Processo, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
 import { Loader2, Upload, ImageIcon } from "lucide-react";
 import { usePreviewUrl } from "@/components/PreviewThumb";
+
+const usoOk = (uso: string | null | undefined, processo: Processo) =>
+  !uso || uso === "ambos" || uso === (processo === "recorte" ? "recorte" : "impressao");
 
 type FormState = {
   cliente_id: string;
@@ -141,7 +144,7 @@ export function ServicoDialog({
         previsao_entrega: servico.previsao_entrega?.slice(0, 10) ?? "",
         data_entrega: servico.data_entrega?.slice(0, 10) ?? "",
         material: servico.material,
-        processo: ((servico as { processo?: string }).processo as Processo) ?? "impressao",
+        processo: (servico.processo as Processo) ?? "impressao",
         material_outro: servico.material_outro ?? "",
         largura: String(servico.largura ?? ""),
         altura: String(servico.altura ?? ""),

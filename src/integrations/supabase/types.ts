@@ -113,39 +113,51 @@ export type Database = {
       estoque_itens: {
         Row: {
           codigo: string | null
+          comprimento_rolo: number | null
           created_at: string
           id: string
+          largura_rolo: number | null
           material: Database["public"]["Enums"]["material_tipo"] | null
           minimo: number
           nome: string
           padrao: boolean
+          perda_padrao: number
           quantidade: number
           unidade: string
           updated_at: string
+          uso: string
         }
         Insert: {
           codigo?: string | null
+          comprimento_rolo?: number | null
           created_at?: string
           id?: string
+          largura_rolo?: number | null
           material?: Database["public"]["Enums"]["material_tipo"] | null
           minimo?: number
           nome: string
           padrao?: boolean
+          perda_padrao?: number
           quantidade?: number
           unidade?: string
           updated_at?: string
+          uso?: string
         }
         Update: {
           codigo?: string | null
+          comprimento_rolo?: number | null
           created_at?: string
           id?: string
+          largura_rolo?: number | null
           material?: Database["public"]["Enums"]["material_tipo"] | null
           minimo?: number
           nome?: string
           padrao?: boolean
+          perda_padrao?: number
           quantidade?: number
           unidade?: string
           updated_at?: string
+          uso?: string
         }
         Relationships: []
       }
@@ -415,9 +427,11 @@ export type Database = {
           numero_pedido: number
           observacao: string | null
           operador_id: string | null
+          perda_estimada: number
           preview_path: string | null
           previsao_entrega: string | null
           prioridade: string
+          processo: string
           quantidade: number
           quantidade_impressa: number
           status: Database["public"]["Enums"]["servico_status"]
@@ -447,9 +461,11 @@ export type Database = {
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
+          perda_estimada?: number
           preview_path?: string | null
           previsao_entrega?: string | null
           prioridade?: string
+          processo?: string
           quantidade?: number
           quantidade_impressa?: number
           status?: Database["public"]["Enums"]["servico_status"]
@@ -479,9 +495,11 @@ export type Database = {
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
+          perda_estimada?: number
           preview_path?: string | null
           previsao_entrega?: string | null
           prioridade?: string
+          processo?: string
           quantidade?: number
           quantidade_impressa?: number
           status?: Database["public"]["Enums"]["servico_status"]
@@ -543,6 +561,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consumo_bobina: {
+        Args: { _h: number; _n: number; _rolo: number; _w: number }
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

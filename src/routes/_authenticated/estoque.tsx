@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/estoque")({
   component: Estoque,
 });
 
-type Item = { id: string; nome: string; material: string | null; unidade: string; quantidade: number; minimo: number; padrao: boolean; codigo: string | null };
+type Item = { id: string; nome: string; material: string | null; unidade: string; quantidade: number; minimo: number; padrao: boolean; codigo: string | null; largura_rolo: number | null; comprimento_rolo: number | null; uso: string; perda_padrao: number };
 type Mov = {
   id: string; tipo: string; motivo: string; quantidade: number; observacao: string | null; created_at: string;
   item_id: string; estoque_itens: { nome: string; unidade: string } | null;
@@ -37,7 +37,9 @@ const MOTIVOS: Record<string, string> = {
   perda: "Perda", inventario: "Inventário",
 };
 type Acao = { item: Item; tipo: "entrada" | "saida" | "perda" | "inventario" };
-const vazioItem = { nome: "", material: "lona", unidade: "m²", minimo: "0", codigo: "", padrao: false };
+const vazioItem = { nome: "", material: "lona", unidade: "m²", minimo: "0", codigo: "", padrao: false, largura_rolo: "", comprimento_rolo: "", uso: "ambos", perda_padrao: "0" };
+const USOS: Record<string, string> = { ambos: "Impressão e recorte", impressao: "Só impressão", recorte: "Só recorte" };
+const num = (v: string) => Number(v.replace(",", ".")) || 0;
 
 function Estoque() {
   const qc = useQueryClient();
@@ -79,6 +81,7 @@ function Estoque() {
     setEditar(i);
     setForm(i === "novo" ? vazioItem : {
       nome: i.nome, material: i.material ?? "outro", unidade: i.unidade, minimo: String(i.minimo), codigo: i.codigo ?? "", padrao: i.padrao,
+      largura_rolo: i.largura_rolo ? String(i.largura_rolo) : "", comprimento_rolo: i.comprimento_rolo ? String(i.comprimento_rolo) : "", uso: i.uso ?? "ambos", perda_padrao: String(i.perda_padrao ?? 0),
     });
   }
 
@@ -88,10 +91,11 @@ function Estoque() {
       const payload = {
         nome: form.nome.trim(), material: form.material as never, unidade: form.unidade,
         minimo: Number(form.minimo.replace(",", ".")) || 0, codigo: form.codigo || null, padrao: form.padrao,
+        largura_rolo: num(form.largura_rolo) || null, comprimento_rolo: num(form.comprimento_rolo) || null, uso: form.uso, perda_padrao: num(form.perda_padrao),
       };
       if (form.padrao) {
         // só um padrão por material
-        await supabase.from("estoque_itens").update({ padrao: false }).eq("material", form.material as never).eq("padrao", true);
+        await supabase.from("estoque_itens").update({ padrao: false }).eq("material", form.material as never).eq("uso", form.uso).eq("padrao", true);
       }
       const { error } = editar && editar !== "novo"
         ? await supabase.from("estoque_itens").update(payload).eq("id", editar.id)
@@ -225,7 +229,7 @@ function Estoque() {
                         aria-label={i.padrao ? "Material padrão" : "Tornar padrão"}
                         title={i.padrao ? "Padrão: pedidos deste material baixam daqui" : "Tornar padrão do material"}
                         onClick={async () => {
-                          await supabase.from("estoque_itens").update({ padrao: false }).eq("material", i.material as never).eq("padrao", true);
+                          await supabase.from("estoque_itens").update({ padrao: false }).eq("material", i.material as never).eq("uso", i.uso).eq("padrao", true);
                           const { error } = await supabase.from("estoque_itens").update({ padrao: !i.padrao }).eq("id", i.id);
                           if (error) toast.error(error.message); else { toast.success(i.padrao ? "Padrão removido" : `${i.nome} agora é o padrão`); refresh(); }
                         }}
@@ -234,7 +238,7 @@ function Estoque() {
                       </button>
                       {i.nome}
                     </div>
-                    {i.codigo && <p className="text-xs text-muted-foreground">Cód. {i.codigo}</p>}
+                    <p className="text-xs text-muted-foreground">{[i.codigo && `Cód. ${i.codigo}`, i.largura_rolo && `Rolo ${fmtNum(Number(i.largura_rolo))} × ${fmtNum(Number(i.comprimento_rolo ?? 0))} m`, USOS[i.uso], Number(i.perda_padrao) ? `+${fmtNum(Number(i.perda_padrao), 0)}% perda` : ""].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-4 py-3 capitalize">{i.material ?? "—"}</td>
                   <td className={`num px-4 py-3 font-semibold ${baixo ? "text-destructive" : ""}`}>{fmtNum(Number(i.quantidade))} {i.unidade}</td>
@@ -324,7 +328,20 @@ function Estoque() {
               </div>
               <div className="space-y-1"><Label>Estoque mínimo</Label><Input inputMode="decimal" value={form.minimo} onChange={(e) => setForm({ ...form, minimo: e.target.value })} /></div>
               <div className="space-y-1"><Label>Código / SKU</Label><Input value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value })} /></div>
+              <div className="space-y-1">
+                <Label>Uso</Label>
+                <Select value={form.uso} onValueChange={(v) => setForm({ ...form, uso: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{Object.entries(USOS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label>Perda extra / puxada (%)</Label><Input inputMode="decimal" value={form.perda_padrao} onChange={(e) => setForm({ ...form, perda_padrao: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Largura do rolo (m)</Label><Input inputMode="decimal" placeholder="1,27" value={form.largura_rolo} onChange={(e) => setForm({ ...form, largura_rolo: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Comprimento do rolo (m)</Label><Input inputMode="decimal" placeholder="50" value={form.comprimento_rolo} onChange={(e) => setForm({ ...form, comprimento_rolo: e.target.value })} /></div>
             </div>
+            {num(form.largura_rolo) > 0 && num(form.comprimento_rolo) > 0 && (
+              <p className="text-xs text-muted-foreground">1 rolo = {fmtNum(num(form.largura_rolo) * num(form.comprimento_rolo))} m². Com rolo informado, a baixa usa os metros lineares que saem da máquina (inclui o refile da largura).</p>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.padrao} onChange={(e) => setForm({ ...form, padrao: e.target.checked })} />
               Material padrão — pedidos deste material baixam deste item automaticamente

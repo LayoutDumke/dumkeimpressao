@@ -404,6 +404,82 @@ export type Database = {
           },
         ]
       }
+      servico_retrabalhos: {
+        Row: {
+          area_perdida: number
+          concluido_at: string | null
+          concluido_por: string | null
+          consumo_estoque: number
+          created_at: string
+          folhas_por_unidade: number
+          id: string
+          item_id: string
+          maquina_id: string | null
+          modo: string
+          motivo: string
+          observacao: string | null
+          quantidade: number
+          servico_id: string
+          usuario_id: string
+        }
+        Insert: {
+          area_perdida: number
+          concluido_at?: string | null
+          concluido_por?: string | null
+          consumo_estoque: number
+          created_at?: string
+          folhas_por_unidade?: number
+          id?: string
+          item_id: string
+          maquina_id?: string | null
+          modo: string
+          motivo: string
+          observacao?: string | null
+          quantidade: number
+          servico_id: string
+          usuario_id: string
+        }
+        Update: {
+          area_perdida?: number
+          concluido_at?: string | null
+          concluido_por?: string | null
+          consumo_estoque?: number
+          created_at?: string
+          folhas_por_unidade?: number
+          id?: string
+          item_id?: string
+          maquina_id?: string | null
+          modo?: string
+          motivo?: string
+          observacao?: string | null
+          quantidade?: number
+          servico_id?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servico_retrabalhos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servico_retrabalhos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servico_retrabalhos_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "servicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       servicos: {
         Row: {
           altura: number
@@ -561,6 +637,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      concluir_retrabalho: { Args: { _id: string }; Returns: undefined }
       consumo_bobina: {
         Args: { _h: number; _n: number; _rolo: number; _w: number }
         Returns: number
@@ -573,6 +650,18 @@ export type Database = {
         Returns: boolean
       }
       pode_editar: { Args: { _uid: string }; Returns: boolean }
+      registrar_retrabalho: {
+        Args: {
+          _folhas: number
+          _maquina?: string
+          _modo: string
+          _motivo: string
+          _observacao?: string
+          _quantidade: number
+          _servico: string
+        }
+        Returns: string
+      }
       usuario_ativo: { Args: { _uid: string }; Returns: boolean }
     }
     Enums: {

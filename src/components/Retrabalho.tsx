@@ -45,7 +45,7 @@ function RetrabalhoDialog({ s, onClose }: { s: Servico; onClose: () => void }) {
   };
   const salvar = useMutation({ mutationFn: async () => {
     areaRetrabalho(modo, Number(s.largura), Number(s.altura), s.quantidade, qtd, folhas);
-    const { error } = await supabase.rpc("registrar_retrabalho", { _servico: s.id, _modo: modo, _quantidade: qtd, _folhas: folhas, _motivo: motivo, _maquina: maquina === "nenhuma" ? undefined : maquina, _observacao: obs });
+    const { error } = await supabase.rpc("registrar_retrabalho", { _servico: s.id, _modo: modo, _quantidade: qtd, _folhas: folhas, _motivo: motivo, ...(maquina === "nenhuma" ? {} : { _maquina: maquina }), _observacao: obs });
     if (error) throw new Error(error.message);
   }, onSuccess: () => { invalidar(); setQtd(0); toast.success("Retrabalho registrado no pedido original. Perda lançada no estoque."); }, onError: (e: Error) => toast.error(e.message) });
   const concluir = useMutation({ mutationFn: async (id: string) => {

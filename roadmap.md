@@ -1,0 +1,3 @@
+- [ ] Registro e conclusão de retrabalho dentro do pedido original, com perdas e histórico.
+- [ ] Indicadores e relatórios por data da perda, motivo e máquina.
+- [ ] Testes dos cálculos e verificação do fluxo com pedido real.

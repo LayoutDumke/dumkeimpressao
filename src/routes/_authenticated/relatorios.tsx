@@ -1,3 +1,4 @@
+import { RelatorioRetrabalho } from "@/components/RelatorioRetrabalho";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useServicos, type Servico } from "@/lib/dados";
@@ -265,6 +266,8 @@ function Relatorios() {
         <Button variant="outline" onClick={baixarExcel} disabled={!lista.length}><Sheet className="mr-2 size-4" /> Excel (várias abas)</Button>
         <Button variant="outline" onClick={() => window.print()} disabled={!lista.length}><Printer className="mr-2 size-4" /> Imprimir</Button>
       </div>
+
+      <RelatorioRetrabalho ini={aba === "diario" ? dia : aba === "mensal" ? `${ano}-${mes}-01` : ini} fim={aba === "diario" ? dia : aba === "mensal" ? `${ano}-${mes}-${new Date(Number(ano), Number(mes), 0).getDate()}` : fim} servicos={todos.filter((s) => (fStatus === TODOS || s.status === fStatus) && (fMaterial === TODOS || s.material === fMaterial) && (fMaquina === TODOS || s.maquinas?.nome === fMaquina) && (fOperador === TODOS || s.operadores?.nome === fOperador) && (!fCliente.trim() || `${s.clientes?.nome ?? ""} ${s.clientes?.empresa ?? ""}`.toLowerCase().includes(fCliente.trim().toLowerCase())))} />
 
       <section className="panel print-area space-y-6 p-5">
         <div>

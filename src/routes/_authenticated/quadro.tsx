@@ -1,3 +1,4 @@
+import { Retrabalho } from "@/components/Retrabalho";
 import { PreviewThumb } from "@/components/PreviewThumb";
 import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -30,6 +31,8 @@ import { ArrowRight, GripVertical, ListPlus } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/quadro")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Quadro de produção — Dumke Outdoors" },
       {
         name: "description",
@@ -268,6 +271,7 @@ function Quadro() {
                         </button>
                       )}
                       <div className="mt-2"><Progresso s={s} compacto /></div>
+                      <Retrabalho s={s} compacto />
                       <div className="mt-2 flex items-center justify-between gap-1">
                         {prazo ? (
                           <span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${prazo.token}`} title={`Previsão ${fmtData(s.previsao_entrega)}`}>

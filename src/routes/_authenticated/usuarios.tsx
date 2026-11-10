@@ -15,6 +15,8 @@ import { Plus, Loader2 } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/usuarios")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Usuários do sistema — Dumke Outdoors" },
       { name: "description", content: "Gerencie usuários, níveis de acesso e status da equipe." },
       { property: "og:title", content: "Usuários do sistema — Dumke Outdoors" },

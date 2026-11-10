@@ -15,6 +15,8 @@ import { Plus, Loader2 } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/cadastros")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Cadastros — Dumke Outdoors" },
       {
         name: "description",

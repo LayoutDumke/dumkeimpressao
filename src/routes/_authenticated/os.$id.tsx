@@ -16,6 +16,8 @@ import { ArrowLeft, Printer } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/os/$id")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Ordem de serviço — Dumke Outdoors" },
       {
         name: "description",

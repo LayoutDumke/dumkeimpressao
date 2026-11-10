@@ -16,6 +16,8 @@ import { ArrowDownToLine, ArrowUpFromLine, Plus, Trash2, AlertTriangle, Pencil, 
 export const Route = createFileRoute("/_authenticated/estoque")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Controle de estoque — Dumke Outdoors" },
       { name: "description", content: "Estoque integrado às ordens de serviço: baixa automática, perdas, inventário e compras." },
       { property: "og:title", content: "Controle de estoque — Dumke Outdoors" },

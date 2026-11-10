@@ -1,3 +1,4 @@
+import { Retrabalho } from "@/components/Retrabalho";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,8 @@ import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
 export const Route = createFileRoute("/_authenticated/impressor")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Painel do impressor — Dumke Outdoors" },
       { name: "description", content: "Painel simplificado para o impressor iniciar, imprimir e dar baixa nos serviços." },
       { property: "og:title", content: "Painel do impressor — Dumke Outdoors" },
@@ -119,6 +122,7 @@ function Impressor() {
                 <div><dt className="label-caps">Entrada → Previsão</dt><dd className="num">{fmtData(s.data_entrada)} → {fmtData(s.previsao_entrega)}</dd></div>
               </dl>
               <Progresso s={s} />
+              <Retrabalho s={s} />
               {s.observacao && <p className="rounded-md bg-muted p-2 text-sm">{s.observacao}</p>}
               <div className="flex flex-wrap gap-2">
                 {s.arte_path && (

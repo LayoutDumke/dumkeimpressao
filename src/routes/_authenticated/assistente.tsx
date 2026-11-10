@@ -9,6 +9,8 @@ import { Sparkles, Send, Trash2 } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/assistente")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Assistente de comunicação visual — Dumke Outdoors" },
       { name: "description", content: "Assistente inteligente para produção, estoque, orçamentos e fluxo da gráfica." },
       { property: "og:title", content: "Assistente — Dumke Outdoors" },

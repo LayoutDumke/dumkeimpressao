@@ -1,3 +1,4 @@
+import { Retrabalho } from "@/components/Retrabalho";
 import { PreviewThumb } from "@/components/PreviewThumb";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -42,6 +43,8 @@ import { Plus, Search, Pencil, Trash2, FileText, ChevronDown, ChevronRight, Pack
 export const Route = createFileRoute("/_authenticated/servicos")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Serviços e pedidos — Dumke Outdoors" },
       {
         name: "description",
@@ -319,7 +322,7 @@ function Servicos() {
                                   </span>
                                 )}
                               </td>
-                              <td className="px-3 py-2">{materialLabel(s.material, s.material_outro)}</td>
+                              <td className="px-3 py-2">{materialLabel(s.material, s.material_outro)}<Retrabalho s={s} compacto /></td>
                               <td className="num px-3 py-2 text-xs">
                                 {fmtNum(Number(s.largura))} × {fmtNum(Number(s.altura))} m · {s.quantidade}x
                               </td>
@@ -401,7 +404,7 @@ function Servicos() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3">{materialLabel(s.material, s.material_outro)}</td>
+                    <td className="px-4 py-3">{materialLabel(s.material, s.material_outro)}<Retrabalho s={s} compacto /></td>
                     <td className="num px-4 py-3 text-xs">
                       {fmtNum(Number(s.largura))} × {fmtNum(Number(s.altura))} m · {s.quantidade}x
                     </td>

@@ -1,0 +1,3 @@
+- [x] Registro e conclusão de retrabalho dentro do pedido original, com perdas e histórico.
+- [x] Indicadores e relatórios por data da perda, motivo e máquina.
+- [x] Testes dos cálculos e verificação do fluxo autenticado, incluindo estoque, valor e bloqueio de entrega.

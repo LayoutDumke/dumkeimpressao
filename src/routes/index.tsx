@@ -8,6 +8,8 @@ import { LayoutDashboard, Printer, Ruler, FileBarChart, KanbanSquare } from "luc
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Dumke Outdoors — Sistema de Controle de Serviços" },
       {
         name: "description",

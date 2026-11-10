@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep rework in a separate append-only ledger linked to the original service, with authenticated atomic database RPCs; this preserves billing, production counts and stock integrity under concurrent actions.
+- Deduct replacement material when rework is registered, and never again at completion; the original spoiled print has already consumed stock.

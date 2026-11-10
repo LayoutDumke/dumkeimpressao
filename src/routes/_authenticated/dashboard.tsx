@@ -1,3 +1,4 @@
+import { RelatorioRetrabalho } from "@/components/RelatorioRetrabalho";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
@@ -192,6 +193,8 @@ function Dashboard() {
           ))}
         </div>
       </header>
+
+      <RelatorioRetrabalho {...intervalo(periodo, hoje)} servicos={servicos ?? []} compacto />
 
       {/* Alertas de prazo */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

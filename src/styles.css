@@ -162,3 +162,44 @@
     background: transparent !important;
   }
 }
+
+/* Tema claro institucional — cores da logomarca Dumke */
+.light {
+  --background: oklch(0.975 0.004 150);
+  --foreground: oklch(0.2 0.01 250);
+  --surface: oklch(1 0 0);
+  --surface-foreground: oklch(0.2 0.01 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.01 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.01 250);
+  --primary: oklch(0.46 0.12 150);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.01 150);
+  --secondary-foreground: oklch(0.22 0.01 250);
+  --muted: oklch(0.95 0.006 150);
+  --muted-foreground: oklch(0.48 0.012 250);
+  --accent: oklch(0.93 0.025 150);
+  --accent-foreground: oklch(0.2 0.01 250);
+  --destructive: oklch(0.56 0.21 25);
+  --border: oklch(0.89 0.008 150);
+  --input: oklch(0.87 0.008 150);
+  --ring: oklch(0.46 0.12 150);
+  --st-entrada: oklch(0.55 0.1 250);
+  --st-arte: oklch(0.55 0.12 200);
+  --st-impressao: oklch(0.5 0.17 255);
+  --st-acabamento: oklch(0.62 0.15 80);
+  --st-conferencia: oklch(0.6 0.17 45);
+  --st-entregue: oklch(0.5 0.13 150);
+  --st-cancelado: oklch(0.55 0.2 22);
+  --chart-1: oklch(0.46 0.12 150);
+  --chart-2: oklch(0.65 0.15 80);
+  --chart-3: oklch(0.5 0.17 255);
+  --chart-4: oklch(0.55 0.12 200);
+  --chart-5: oklch(0.55 0.2 22);
+  --shadow-panel: 0 1px 2px 0 oklch(0 0 0 / 6%), 0 12px 28px -20px oklch(0 0 0 / 25%);
+  --background-image-grid:
+    linear-gradient(to right, oklch(0 0 0 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0 0 0 / 4%) 1px, transparent 1px);
+}
+.light .panel { box-shadow: 0 1px 2px 0 oklch(0 0 0 / 6%), 0 12px 28px -20px oklch(0 0 0 / 25%); }

@@ -19,7 +19,11 @@ import {
   Menu,
   X,
   Sparkles,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { useTema } from "@/hooks/use-tema";
+import logo from "@/assets/logo-dumke.jpg.asset.json";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -39,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [aberto, setAberto] = useState(false);
   const [nome, setNome] = useState("");
+  const { tema, alternar } = useTema();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -60,10 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background lg:flex">
       <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden">
-        <div>
-          <p className="label-caps">Produção</p>
-          <p className="font-display text-sm font-bold">{EMPRESA}</p>
-        </div>
+        <img src={logo.url} alt={EMPRESA} className="h-9 w-auto rounded-sm" />
         <Button variant="outline" size="icon" onClick={() => setAberto((v) => !v)} aria-label="Menu">
           {aberto ? <X className="size-4" /> : <Menu className="size-4" />}
         </Button>
@@ -76,8 +78,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <div className="hidden px-5 py-6 lg:block">
-          <p className="label-caps">Controle de produção</p>
-          <p className="font-display text-lg leading-tight font-extrabold">{EMPRESA}</p>
+          <img src={logo.url} alt={EMPRESA} className="w-full rounded-sm" />
+          <p className="label-caps mt-3">Controle de produção</p>
         </div>
         <nav className="flex flex-col gap-1 p-3">
           {nav.map((item) => {
@@ -101,7 +103,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="border-t border-border p-3 lg:absolute lg:bottom-0 lg:w-60">
           <p className="truncate px-2 text-xs text-muted-foreground">{nome}</p>
-          <Button variant="ghost" className="mt-1 w-full justify-start gap-3 text-sm" onClick={sair}>
+          <Button variant="ghost" className="mt-1 w-full justify-start gap-3 text-sm" onClick={alternar}>
+            {tema === "claro" ? <Moon className="size-4" aria-hidden /> : <Sun className="size-4" aria-hidden />}
+            {tema === "claro" ? "Tema escuro" : "Tema claro"}
+          </Button>
+          <Button variant="ghost" className="w-full justify-start gap-3 text-sm" onClick={sair}>
             <LogOut className="size-4" aria-hidden /> Sair
           </Button>
           <PlacarCoca />

@@ -515,6 +515,8 @@ export type Database = {
           numero_pedido: number
           observacao: string | null
           operador_id: string | null
+          pausa_motivo: string | null
+          pausado: boolean
           perda_estimada: number
           preview_path: string | null
           previsao_entrega: string | null
@@ -550,6 +552,8 @@ export type Database = {
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
+          pausa_motivo?: string | null
+          pausado?: boolean
           perda_estimada?: number
           preview_path?: string | null
           previsao_entrega?: string | null
@@ -584,6 +588,8 @@ export type Database = {
           numero_pedido?: number
           observacao?: string | null
           operador_id?: string | null
+          pausa_motivo?: string | null
+          pausado?: boolean
           perda_estimada?: number
           preview_path?: string | null
           previsao_entrega?: string | null

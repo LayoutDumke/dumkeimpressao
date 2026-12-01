@@ -9,7 +9,7 @@ import { STATUS_LIST, fmtData, fmtNum, materialLabel, statusInfo, type Status } 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Play, Printer, CheckCircle2, FileDown, ListPlus } from "lucide-react";
+import { Play, Printer, CheckCircle2, FileDown, ListPlus, Undo2, Pause, PlayCircle } from "lucide-react";
 import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
 
 export const Route = createFileRoute("/_authenticated/impressor")({
@@ -27,6 +27,8 @@ export const Route = createFileRoute("/_authenticated/impressor")({
 });
 
 const ATIVOS: Status[] = ["arte", "impressao", "acabamento"];
+const ANTERIOR: Partial<Record<Status, Status>> = { arte: "entrada", impressao: "arte", acabamento: "impressao", conferencia: "acabamento" };
+const MOTIVOS_PAUSA = ["Falta de tinta", "Troca de bobina", "Problema na máquina", "Aguardando material", "Aguardando cliente", "Fim do turno"];
 
 function Impressor() {
   const { data: servicos } = useServicos();
@@ -35,6 +37,8 @@ function Impressor() {
   const [baixa, setBaixa] = useState<Servico | null>(null);
   const [obs, setObs] = useState("");
   const [parcial, setParcial] = useState<Servico | null>(null);
+  const [pausar, setPausar] = useState<Servico | null>(null);
+  const [motivoPausa, setMotivoPausa] = useState("");
 
   const log = useQuery({
     queryKey: ["baixas"],
@@ -56,7 +60,7 @@ function Impressor() {
   const mudar = useMutation({
     mutationFn: async ({ s, status, acao, observacao }: { s: Servico; status: Status; acao: string; observacao?: string }) => {
       const { error } = await supabase.from("servicos").update({ status }).eq("id", s.id);
-      if (error) throw new Error("Sem permissão para alterar este serviço.");
+      if (error) throw new Error(error.message || "Sem permissão para alterar este serviço.");
       await supabase.from("servico_baixas").insert({ servico_id: s.id, acao, observacao: observacao || null });
     },
     onSuccess: (_, v) => {
@@ -69,6 +73,30 @@ function Impressor() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const pausa = useMutation({
+    mutationFn: async ({ s, pausado, motivo }: { s: Servico; pausado: boolean; motivo?: string }) => {
+      const { error } = await supabase.from("servicos").update({ pausado, pausa_motivo: pausado ? motivo || null : null }).eq("id", s.id);
+      if (error) throw new Error(error.message || "Sem permissão para alterar este serviço.");
+      await supabase.from("servico_baixas").insert({
+        servico_id: s.id, acao: pausado ? "Impressão pausada" : "Impressão retomada", observacao: pausado ? motivo || null : null,
+      });
+    },
+    onSuccess: (_, v) => {
+      toast.success(`Pedido #${v.s.numero_pedido} ${v.pausado ? "pausado" : "retomado"}`);
+      qc.invalidateQueries({ queryKey: ["servicos"] });
+      qc.invalidateQueries({ queryKey: ["baixas"] });
+      setPausar(null);
+      setMotivoPausa("");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  function voltar(s: Servico) {
+    const ant = ANTERIOR[s.status];
+    if (!ant) return;
+    mudar.mutate({ s, status: ant, acao: `Voltou para ${statusInfo(ant).label}` });
+  }
+
   async function abrirArte(path: string) {
     const { data } = await supabase.storage.from("artes").createSignedUrl(path, 600);
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
@@ -77,6 +105,7 @@ function Impressor() {
   const todos = (servicos ?? []).filter((s) => s.processo !== "recorte");
   const ativos = todos.filter((s) => ATIVOS.includes(s.status) && (filtro === "todos" || s.status === filtro));
   const pendentes = todos.filter((s) => s.status === "entrada");
+  const finalizados = todos.filter((s) => s.status === "conferencia").slice(0, 8);
 
   return (
     <div className="space-y-6">
@@ -106,14 +135,21 @@ function Impressor() {
           <h2 className="label-caps">Serviços ativos {filtro !== "todos" && `· ${statusInfo(filtro).label}`}</h2>
           {ativos.length === 0 && <p className="panel p-6 text-sm text-muted-foreground">Nenhum serviço ativo.</p>}
           {ativos.map((s) => (
-            <article key={s.id} className="panel space-y-3 p-4">
+            <article key={s.id} className={`panel space-y-3 p-4 ${s.pausado ? "border-st-acabamento/60 ring-1 ring-st-acabamento/40" : ""}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-display text-lg font-bold">Pedido #{s.numero_pedido} <span className="text-sm text-muted-foreground">· OS {s.numero_os ?? "—"}</span></p>
                   {s.processo === "impressao_recorte" && <p className="text-xs font-semibold text-primary">Impresso + recortado — depois de imprimir, vai para o recorte</p>}
                   <p className="text-sm">{s.clientes?.nome}{s.clientes?.empresa ? ` — ${s.clientes.empresa}` : ""}</p>
                 </div>
-                <span className={`rounded-full border px-2 py-0.5 text-xs ${statusInfo(s.status).token}`}>{statusInfo(s.status).label}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {s.pausado && (
+                    <span className="flex items-center gap-1 rounded-full border border-st-acabamento/50 bg-st-acabamento/15 px-2 py-0.5 text-xs font-semibold text-st-acabamento">
+                      <Pause className="size-3" /> Pausado{s.pausa_motivo ? ` · ${s.pausa_motivo}` : ""}
+                    </span>
+                  )}
+                  <span className={`rounded-full border px-2 py-0.5 text-xs ${statusInfo(s.status).token}`}>{statusInfo(s.status).label}</span>
+                </div>
               </div>
               <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                 <div><dt className="label-caps">Material</dt><dd>{materialLabel(s.material, s.material_outro)}</dd></div>
@@ -128,9 +164,9 @@ function Impressor() {
                 {s.arte_path && (
                   <Button size="sm" variant="outline" onClick={() => abrirArte(s.arte_path!)}><FileDown className="mr-1 size-4" /> Arte</Button>
                 )}
-                {(s.quantidade_impressa ?? 0) < (s.quantidade ?? 0) && (
-                  <Button size="sm" onClick={() => setParcial(s)}><ListPlus className="mr-1 size-4" /> Registrar impressão</Button>
-                )}
+                <Button size="sm" variant={(s.quantidade_impressa ?? 0) < (s.quantidade ?? 0) ? "default" : "outline"} onClick={() => setParcial(s)}>
+                  <ListPlus className="mr-1 size-4" /> {(s.quantidade_impressa ?? 0) < (s.quantidade ?? 0) ? "Registrar impressão" : "Ajustar impressão"}
+                </Button>
                 {s.status === "arte" && (
                   <Button size="sm" variant="outline" onClick={() => mudar.mutate({ s, status: "impressao", acao: "Marcado como impresso" })}>
                     <Printer className="mr-1 size-4" /> Marcar impresso
@@ -143,6 +179,18 @@ function Impressor() {
                 )}
                 <Button size="sm" variant="outline" className="border-st-entregue/50 text-st-entregue" onClick={() => setBaixa(s)}>
                   <CheckCircle2 className="mr-1 size-4" /> Dar baixa
+                </Button>
+                {s.pausado ? (
+                  <Button size="sm" variant="outline" onClick={() => pausa.mutate({ s, pausado: false })}>
+                    <PlayCircle className="mr-1 size-4" /> Retomar
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => setPausar(s)}>
+                    <Pause className="mr-1 size-4" /> Pausar
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={() => voltar(s)} disabled={mudar.isPending}>
+                  <Undo2 className="mr-1 size-4" /> Voltar etapa
                 </Button>
               </div>
             </article>
@@ -163,6 +211,18 @@ function Impressor() {
             </ul>
           </section>
           <section className="panel p-4">
+            <h2 className="label-caps mb-3">Finalizados recentes ({finalizados.length})</h2>
+            <ul className="space-y-2">
+              {finalizados.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0">#{s.numero_pedido} · {s.clientes?.nome}</span>
+                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => voltar(s)}><Undo2 className="mr-1 size-3" /> Reabrir</Button>
+                </li>
+              ))}
+              {finalizados.length === 0 && <li className="text-sm text-muted-foreground">Nenhum.</li>}
+            </ul>
+          </section>
+          <section className="panel p-4">
             <h2 className="label-caps mb-3">Log de baixas</h2>
             <ul className="space-y-2 text-xs">
               {(log.data ?? []).map((l) => (
@@ -178,6 +238,22 @@ function Impressor() {
       </div>
 
       <BaixaParcialDialog s={parcial} onClose={() => setParcial(null)} />
+      <Dialog open={!!pausar} onOpenChange={(v) => { if (!v) { setPausar(null); setMotivoPausa(""); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Pausar impressão — Pedido #{pausar?.numero_pedido}</DialogTitle></DialogHeader>
+          <div className="flex flex-wrap gap-2">
+            {MOTIVOS_PAUSA.map((m) => (
+              <Button key={m} size="sm" variant={motivoPausa === m ? "default" : "outline"} onClick={() => setMotivoPausa(m)}>{m}</Button>
+            ))}
+          </div>
+          <Textarea placeholder="Motivo da pausa" value={motivoPausa} maxLength={200} onChange={(e) => setMotivoPausa(e.target.value)} />
+          <DialogFooter>
+            <Button disabled={!motivoPausa.trim() || pausa.isPending} onClick={() => pausar && pausa.mutate({ s: pausar, pausado: true, motivo: motivoPausa.trim() })}>
+              Pausar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!baixa} onOpenChange={(v) => !v && setBaixa(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Dar baixa — Pedido #{baixa?.numero_pedido}</DialogTitle></DialogHeader>

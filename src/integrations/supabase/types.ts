@@ -27,6 +27,7 @@ export type Database = {
           telefone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cidade?: string | null
           created_at?: string
@@ -67,6 +68,7 @@ export type Database = {
           validade: string | null
           valor_unitario: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_compra?: string
@@ -127,6 +129,7 @@ export type Database = {
           updated_at: string
           uso: string
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           comprimento_rolo?: number | null
@@ -173,6 +176,7 @@ export type Database = {
           tipo: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -215,6 +219,7 @@ export type Database = {
           nome: string
           telefone: string | null
         }
+        ComputedFields: never
         Insert: {
           contato?: string | null
           created_at?: string
@@ -243,6 +248,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -267,6 +273,7 @@ export type Database = {
           nome: string
           telefone: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -290,6 +297,7 @@ export type Database = {
           updated_at: string
           visivel: boolean
         }
+        ComputedFields: never
         Insert: {
           id?: number
           quantidade?: number
@@ -313,6 +321,7 @@ export type Database = {
           nome: string
           telefone: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -341,6 +350,7 @@ export type Database = {
           servico_id: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           created_at?: string
@@ -378,6 +388,7 @@ export type Database = {
           servico_id: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           created_at?: string
@@ -422,6 +433,7 @@ export type Database = {
           servico_id: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           area_perdida: number
           concluido_at?: string | null
@@ -515,9 +527,10 @@ export type Database = {
           valor: number
           vendedor: string | null
         }
+        ComputedFields: never
         Insert: {
           altura?: number
-          area?: number | null
+          area?: never
           arte_path?: string | null
           cliente_id?: string | null
           created_at?: string
@@ -551,7 +564,7 @@ export type Database = {
         }
         Update: {
           altura?: number
-          area?: number | null
+          area?: never
           arte_path?: string | null
           cliente_id?: string | null
           created_at?: string
@@ -620,6 +633,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

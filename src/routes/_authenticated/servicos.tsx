@@ -70,6 +70,7 @@ function Servicos() {
   const [dialogo, setDialogo] = useState(false);
   const [editando, setEditando] = useState<Servico | null>(null);
   const [excluir, setExcluir] = useState<Servico | null>(null);
+  const [excluirOs, setExcluirOs] = useState<{ primeiro: Servico; itens: Servico[] } | null>(null);
   const [visao, setVisao] = useState<"os" | "lista">("os");
   const [abertas, setAbertas] = useState<Set<string>>(new Set());
   const [predef, setPredef] = useState<Parameters<typeof ServicoDialog>[0]["predefinido"]>(null);
@@ -154,16 +155,20 @@ function Servicos() {
     });
 
   const apagar = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("servicos").delete().eq("id", id);
-      if (error) throw error;
+    mutationFn: async ({ s, inteira, quantidade }: { s: Servico; inteira: boolean; quantidade: number }) => {
+      const { data, error } = await supabase.rpc("excluir_pedido", {
+        _servico: s.id, _os_inteira: inteira, _quantidade_esperada: quantidade,
+      });
+      if (error) throw new Error(error.message);
+      return data;
     },
-    onSuccess: () => {
-      toast.success("Pedido excluído");
-      queryClient.invalidateQueries({ queryKey: ["servicos"] });
+    onSuccess: (total) => {
+      toast.success(`${total} serviço${total === 1 ? " excluído" : "s excluídos"}`);
+      for (const chave of ["servicos", "retrabalhos", "historico", "baixas"]) queryClient.invalidateQueries({ queryKey: [chave] });
       setExcluir(null);
+      setExcluirOs(null);
     },
-    onError: () => toast.error("Somente administradores podem excluir pedidos."),
+    onError: (e: Error) => { toast.error(e.message); queryClient.invalidateQueries({ queryKey: ["servicos"] }); },
   });
 
   return (
@@ -298,6 +303,14 @@ function Servicos() {
                           }
                         >
                           <PackageCheck className="size-4" /> Marcar OS inteira como entregue
+                        </Button>
+                      )}
+                      {isAdmin && (
+                        <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => setExcluirOs({
+                          primeiro: g.primeiro,
+                          itens: (servicos ?? []).filter((s) => g.os !== null ? s.numero_os === g.os : s.id === g.primeiro.id),
+                        })}>
+                          <Trash2 className="size-4" /> Excluir OS completa
                         </Button>
                       )}
                     </div>
@@ -469,8 +482,27 @@ function Servicos() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => excluir && apagar.mutate(excluir.id)}>
+            <AlertDialogAction disabled={apagar.isPending} onClick={(e) => { e.preventDefault(); if (excluir) apagar.mutate({ s: excluir, inteira: false, quantidade: 1 }); }}>
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!excluirOs} onOpenChange={(v) => { if (!v && !apagar.isPending) setExcluirOs(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir OS {excluirOs?.primeiro.numero_os ?? "—"} completa?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Serão removidos todos os {excluirOs?.itens.length} serviços desta OS, incluindo os ocultos pelos filtros, seus históricos e retrabalhos. O material consumido não volta ao estoque. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <ul className="max-h-48 space-y-1 overflow-y-auto text-sm">
+            {excluirOs?.itens.map((s) => <li key={s.id}>Pedido #{s.numero_pedido} · {s.clientes?.nome} · {materialLabel(s.material, s.material_outro)}</li>)}
+          </ul>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={apagar.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={apagar.isPending} onClick={(e) => { e.preventDefault(); if (excluirOs) apagar.mutate({ s: excluirOs.primeiro, inteira: true, quantidade: excluirOs.itens.length }); }}>
+              {apagar.isPending ? "Excluindo…" : "Excluir todos os serviços"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

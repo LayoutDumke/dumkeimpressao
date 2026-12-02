@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Servico } from "@/lib/dados";
+import { calcularImpressao } from "@/lib/impressao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,37 +37,20 @@ export function BaixaParcialDialog({ s, onClose }: { s: Servico | null; onClose:
   const total = s?.quantidade ?? 0;
   const feito = s?.quantidade_impressa ?? 0;
   const falta = Math.max(0, total - feito);
-  const novoCorrigido = Math.min(total, Math.max(0, correto ?? feito));
+  const novoCorrigido = correto ?? feito;
 
   const limpar = () => { setQtd(0); setCorreto(null); setObs(""); setModo("somar"); };
 
   const salvar = useMutation({
     mutationFn: async () => {
       if (!s) return false;
-      let novo: number;
-      let acao: string;
-      let n: number;
-      if (modo === "somar") {
-        n = Math.min(qtd, falta);
-        if (n <= 0) throw new Error("Informe uma quantidade.");
-        novo = feito + n;
-        acao = `+${n} impressos (${novo}/${total})`;
-      } else {
-        novo = novoCorrigido;
-        n = novo - feito;
-        if (n === 0) throw new Error("O total informado é igual ao atual.");
-        if (!obs.trim()) throw new Error("Informe o motivo da correção.");
-        acao = `Correção: ${feito} → ${novo} impressos (${n > 0 ? "+" : ""}${n})`;
-      }
-      const patch: { quantidade_impressa: number; status?: Servico["status"] } = { quantidade_impressa: novo };
-      if (s.status === "entrada") patch.status = "arte";
-      if (novo >= total && s.status === "arte") patch.status = "impressao";
-      if (novo < total && s.status === "impressao") patch.status = "arte";
-      const { error } = await supabase.from("servicos").update(patch).eq("id", s.id);
-      if (error) throw new Error(error.message || "Sem permissão para alterar este serviço.");
-      await supabase.from("servico_baixas").insert({
-        servico_id: s.id, quantidade: n, acao, observacao: obs.trim() || null,
+      const informado = modo === "somar" ? qtd : novoCorrigido;
+      const novo = calcularImpressao(modo, feito, total, informado, obs);
+      const { error } = await supabase.rpc("acao_impressor", {
+        _servico: s.id, _acao: modo, _versao: s.updated_at,
+        _quantidade: informado, _motivo: obs.trim(),
       });
+      if (error) throw new Error(error.message || "Sem permissão para alterar este serviço.");
       return novo >= total;
     },
     onSuccess: (completo) => {
@@ -77,10 +61,12 @@ export function BaixaParcialDialog({ s, onClose }: { s: Servico | null; onClose:
       qc.invalidateQueries({ queryKey: ["estoque_movimentos"] });
       limpar(); onClose();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => { toast.error(e.message); qc.invalidateQueries({ queryKey: ["servicos"] }); },
   });
 
-  const podeSalvar = modo === "somar" ? qtd > 0 : novoCorrigido !== feito && obs.trim().length > 0;
+  const podeSalvar = modo === "somar"
+    ? !s?.pausado && qtd > 0 && qtd <= falta && Number.isInteger(qtd)
+    : novoCorrigido >= 0 && novoCorrigido <= total && Number.isInteger(novoCorrigido) && novoCorrigido !== feito && obs.trim().length > 0;
 
   return (
     <Dialog open={!!s} onOpenChange={(v) => { if (!v) { limpar(); onClose(); } }}>
@@ -98,7 +84,7 @@ export function BaixaParcialDialog({ s, onClose }: { s: Servico | null; onClose:
         {modo === "somar" ? (
           <>
             <Input type="number" min={0} max={falta} aria-label="Quantidade" value={qtd || ""} placeholder="Quantidade impressa agora"
-              onChange={(e) => setQtd(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
+              onChange={(e) => setQtd(Number(e.target.value))} />
             <div className="flex flex-wrap gap-2">
               {ATALHOS.filter((a) => a <= falta).map((a) => (
                 <Button key={a} size="sm" variant="outline" onClick={() => setQtd((q) => Math.min(falta, q + a))}>+{a}</Button>
@@ -109,11 +95,10 @@ export function BaixaParcialDialog({ s, onClose }: { s: Servico | null; onClose:
           </>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Informe quantas unidades estão realmente impressas. Se diminuir, o material volta ao estoque.</p>
             <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" aria-label="Diminuir" onClick={() => setCorreto(Math.max(0, novoCorrigido - 1))}>−</Button>
               <Input type="number" min={0} max={total} aria-label="Total impresso correto" value={correto ?? ""}
-                onChange={(e) => setCorreto(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
+                onChange={(e) => setCorreto(Number(e.target.value))} />
               <Button size="sm" variant="outline" aria-label="Aumentar" onClick={() => setCorreto(Math.min(total, novoCorrigido + 1))}>+</Button>
             </div>
           </div>
@@ -122,7 +107,7 @@ export function BaixaParcialDialog({ s, onClose }: { s: Servico | null; onClose:
           value={obs} maxLength={500} onChange={(e) => setObs(e.target.value)} />
         <DialogFooter>
           <Button disabled={!podeSalvar || salvar.isPending} onClick={() => salvar.mutate()}>
-            {modo === "somar" ? `Registrar +${Math.min(qtd, falta)}` : `Corrigir para ${novoCorrigido}`}
+            {modo === "somar" ? `Registrar +${qtd}` : `Corrigir para ${novoCorrigido}`}
           </Button>
         </DialogFooter>
       </DialogContent>

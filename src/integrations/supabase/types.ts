@@ -657,9 +657,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acao_impressor: {
+        Args: {
+          _acao: string
+          _motivo?: string
+          _quantidade?: number
+          _servico: string
+          _status?: Database["public"]["Enums"]["servico_status"]
+          _versao: string
+        }
+        Returns: undefined
+      }
       concluir_retrabalho: { Args: { _id: string }; Returns: undefined }
       consumo_bobina: {
         Args: { _h: number; _n: number; _rolo: number; _w: number }
+        Returns: number
+      }
+      excluir_pedido: {
+        Args: {
+          _os_inteira?: boolean
+          _quantidade_esperada?: number
+          _servico: string
+        }
         Returns: number
       }
       has_role: {

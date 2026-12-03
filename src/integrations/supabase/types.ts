@@ -673,6 +673,7 @@ export type Database = {
         Args: { _h: number; _n: number; _rolo: number; _w: number }
         Returns: number
       }
+      desvincular_os: { Args: { _servico_id: string }; Returns: number }
       excluir_pedido: {
         Args: {
           _os_inteira?: boolean

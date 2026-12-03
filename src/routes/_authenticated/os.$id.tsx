@@ -9,7 +9,11 @@ import {
   materialLabel,
   statusInfo,
   statusLabel,
+  processoLabel,
+  prioridadeInfo,
 } from "@/lib/dominio";
+import { QRCodeSVG } from "qrcode.react";
+import { PreviewThumb } from "@/components/PreviewThumb";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Printer } from "lucide-react";
 
@@ -52,6 +56,12 @@ function OrdemServico() {
     );
 
   const info = statusInfo(s.status);
+  const itens = s.numero_os
+    ? (servicos ?? []).filter((x) => x.numero_os === s.numero_os && x.status !== "cancelado").sort((a, b) => a.numero_pedido - b.numero_pedido)
+    : [s];
+  const totalArea = itens.reduce((t, x) => t + Number(x.area ?? 0), 0);
+  const totalValor = itens.reduce((t, x) => t + Number(x.valor ?? 0), 0);
+  const link = typeof window !== "undefined" ? `${window.location.origin}/os/${s.id}` : "";
   const campos: [string, string][] = [
     ["Cliente", s.clientes?.nome ?? "—"],
     ["Empresa", s.clientes?.empresa ?? "—"],
@@ -87,12 +97,22 @@ function OrdemServico() {
           <div>
             <p className="font-display text-sm font-bold tracking-wide">{EMPRESA}</p>
             <h1 className="num font-display text-3xl font-extrabold">
-              Ordem de serviço #{s.numero_pedido}
+              {s.numero_os ? `OS ${s.numero_os}` : `Ordem de serviço #${s.numero_pedido}`}
             </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {itens.length} {itens.length === 1 ? "item" : "itens"} · emitida em {new Date().toLocaleDateString("pt-BR")}
+              {s.vendedor ? ` · Vendedor: ${s.vendedor}` : ""}
+            </p>
+            <span className={`mt-2 inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium ${info.token}`}>
+              {statusLabel(s.status)}
+            </span>
           </div>
-          <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium ${info.token}`}>
-            {statusLabel(s.status)}
-          </span>
+          {link && (
+            <div className="flex flex-col items-center gap-1">
+              <div className="rounded bg-white p-1.5"><QRCodeSVG value={link} size={96} /></div>
+              <span className="text-[10px] text-muted-foreground">Abrir no celular</span>
+            </div>
+          )}
         </div>
 
         <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -104,7 +124,49 @@ function OrdemServico() {
           ))}
         </dl>
 
-        {s.observacao && (
+        <div className="mt-6 overflow-x-auto">
+          <p className="label-caps">Itens da OS</p>
+          <table className="mt-2 w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-2">Arte</th><th className="pr-2">Pedido</th><th className="pr-2">Material / processo</th>
+                <th className="pr-2">Medidas</th><th className="pr-2 text-right">Qtd</th><th className="pr-2 text-right">m²</th>
+                <th className="pr-2">Máquina</th><th className="pr-2">Prior.</th><th className="pr-2">Previsão</th><th className="text-right">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {itens.map((x) => (
+                <tr key={x.id} className="break-inside-avoid border-b border-border align-top">
+                  <td className="py-2 pr-2"><PreviewThumb path={x.preview_path} className="size-16" /></td>
+                  <td className="num pr-2 font-semibold">#{x.numero_pedido}</td>
+                  <td className="pr-2">{materialLabel(x.material, x.material_outro)}<br /><span className="text-xs text-muted-foreground">{processoLabel(x.processo)}</span>{x.observacao && <p className="mt-1 text-xs whitespace-pre-line">{x.observacao}</p>}</td>
+                  <td className="num pr-2">{fmtNum(Number(x.largura))} × {fmtNum(Number(x.altura))} m</td>
+                  <td className="num pr-2 text-right">{x.quantidade}</td>
+                  <td className="num pr-2 text-right">{fmtNum(Number(x.area ?? 0))}</td>
+                  <td className="pr-2">{x.maquinas?.nome ?? "—"}</td>
+                  <td className="pr-2">{prioridadeInfo(x.prioridade).label}</td>
+                  <td className="num pr-2">{fmtData(x.previsao_entrega)}</td>
+                  <td className="num text-right">{fmtMoeda(Number(x.valor ?? 0))}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="font-semibold">
+                <td colSpan={5} className="py-2 text-right">Totais</td>
+                <td className="num pr-2 text-right">{fmtNum(totalArea)}</td>
+                <td colSpan={3} />
+                <td className="num text-right">{fmtMoeda(totalValor)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div className="mt-10 hidden grid-cols-2 gap-10 text-center text-xs print:grid">
+          <div className="border-t border-border pt-1">Responsável produção</div>
+          <div className="border-t border-border pt-1">Recebido por (cliente)</div>
+        </div>
+
+        {itens.length === 1 && s.observacao && (
           <div className="mt-6">
             <p className="label-caps">Observações</p>
             <p className="mt-1 text-sm whitespace-pre-line">{s.observacao}</p>

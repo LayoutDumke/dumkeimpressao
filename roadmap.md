@@ -8,7 +8,7 @@
 - [x] Verificar fluxo autenticado, concorrência, estoque e exclusão com retrabalho; 18 testes aprovados e registros temporários removidos.
 
 ## Próximas etapas solicitadas (após a primeira)
-3. Sincronização em tempo real do quadro e painel.
+3. [x] Sincronização em tempo real do quadro e painel.
 4. Impressão profissional de OS completa, miniaturas e QR Code.
 5. Validação e alteração/desvinculação do número de OS.
 6. Retorno e sinalização de itens da mesma OS no Kanban.

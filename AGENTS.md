@@ -13,3 +13,4 @@
 - Deduct replacement material when rework is registered, and never again at completion; the original spoiled print has already consumed stock.
 - Printing-panel writes use authenticated row-locked RPCs with version checks and atomic audit entries; counters or stage reversals never automatically refund physically consumed material.
 - Full-order deletion resolves all order items server-side with administrator authorization and an expected count; UI filters must never limit the deletion scope.
+- Live sync: one app-wide realtime subscription in AppShell (src/lib/tempo-real.ts) with debounced query invalidation; avoids per-page channels and refetch bursts.

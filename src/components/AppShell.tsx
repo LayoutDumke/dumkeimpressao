@@ -23,6 +23,7 @@ import {
   Moon,
 } from "lucide-react";
 import { useTema } from "@/hooks/use-tema";
+import { useProducaoTempoReal } from "@/lib/tempo-real";
 import logo from "@/assets/logo-dumke.jpg.asset.json";
 
 const nav = [
@@ -44,6 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const [nome, setNome] = useState("");
   const { tema, alternar } = useTema();
+  useProducaoTempoReal();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {

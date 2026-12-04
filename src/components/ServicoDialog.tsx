@@ -22,7 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useClientes, useMaquinas, useOperadores, type Servico } from "@/lib/dados";
+import { useClientes, useMaquinas, useOperadores, useServicos, type Servico } from "@/lib/dados";
+import { validarOS } from "@/lib/os";
 import { MATERIAIS, PROCESSOS, calcBobina, type Processo, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
 import { Loader2, Upload, ImageIcon } from "lucide-react";
 import { usePreviewUrl } from "@/components/PreviewThumb";
@@ -116,6 +117,7 @@ export function ServicoDialog({
   const [form, setForm] = useState<FormState>(vazio);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [maisUm, setMaisUm] = useState(false);
+  const { data: todosServicos } = useServicos();
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [previewRemovido, setPreviewRemovido] = useState(false);
   const [arrastando, setArrastando] = useState(false);
@@ -177,8 +179,12 @@ export function ServicoDialog({
     return l * a * q;
   }, [form.largura, form.altura, form.quantidade]);
 
+  const clienteAtualId = (clientes ?? []).find((c) => c.nome.trim().toLowerCase() === clienteTexto.trim().toLowerCase())?.id;
+  const valOS = validarOS(form.numero_os, todosServicos ?? [], servico?.id, clienteAtualId, servico?.numero_os);
+
   const salvar = useMutation({
     mutationFn: async () => {
+      if (valOS.tipo === "invalido" || valOS.tipo === "inexistente") throw new Error(valOS.msg);
       const nomeCli = clienteTexto.trim();
       if (!nomeCli) throw new Error("Informe o cliente");
       if (nomeCli.length > 120) throw new Error("Nome do cliente muito longo");
@@ -257,6 +263,12 @@ export function ServicoDialog({
       if (servico) {
         const { error } = await supabase.from("servicos").update(payload).eq("id", servico.id);
         if (error) throw error;
+        if (!form.numero_os.trim() && servico.numero_os) {
+          const { data: nova, error: errOS } = await supabase.rpc("desvincular_os", { _servico_id: servico.id });
+          if (errOS) throw new Error(errOS.message);
+          toast.info(`Item separado: agora está na OS ${nova}`);
+          return nova as number;
+        }
       } else {
         const { data: userData } = await supabase.auth.getUser();
         const { data: novo, error } = await supabase
@@ -331,7 +343,10 @@ export function ServicoDialog({
 
           <div className="space-y-2">
             <Label htmlFor="numero_os">Nº da OS</Label>
-            <Input id="numero_os" type="number" value={form.numero_os} onChange={(e) => set("numero_os", e.target.value)} placeholder="Automático" />
+            <Input id="numero_os" type="number" value={form.numero_os} onChange={(e) => set("numero_os", e.target.value)} placeholder={servico?.numero_os ? "Em branco = nova OS própria" : "Automático (nova OS)"} />
+            {valOS.tipo === "ok" && <p className={`text-xs ${valOS.outroCliente ? "text-st-acabamento" : "text-muted-foreground"}`}>{valOS.msg}{valOS.outroCliente ? " · atenção: esta OS é de outro cliente" : ""}</p>}
+            {(valOS.tipo === "invalido" || valOS.tipo === "inexistente") && <p className="text-xs text-destructive">{valOS.msg}</p>}
+            {valOS.tipo === "vazio" && servico?.numero_os && <p className="text-xs text-muted-foreground">Ao salvar, este item sai da OS {servico.numero_os} e recebe um número novo.</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="vendedor">Vendedor responsável</Label>

@@ -10,7 +10,7 @@
 ## Próximas etapas solicitadas (após a primeira)
 3. [x] Sincronização em tempo real do quadro e painel.
 4. [x] Impressão profissional de OS completa, miniaturas e QR Code.
-5. Validação e alteração/desvinculação do número de OS.
+5. [x] Validação e alteração/desvinculação do número de OS.
 6. Retorno e sinalização de itens da mesma OS no Kanban.
 7. Alertas de disponibilidade de material na fila do impressor.
 8. Confirmações padronizadas nos demais diálogos.

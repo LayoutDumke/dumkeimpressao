@@ -505,6 +505,7 @@ export type Database = {
           estoque_baixado: boolean
           estoque_consumido: number
           estoque_item_id: string | null
+          fluxo_continuo: boolean
           hora_entrada: string
           id: string
           largura: number
@@ -523,6 +524,7 @@ export type Database = {
           prioridade: string
           processo: string
           quantidade: number
+          quantidade_acabada: number
           quantidade_impressa: number
           status: Database["public"]["Enums"]["servico_status"]
           updated_at: string
@@ -542,6 +544,7 @@ export type Database = {
           estoque_baixado?: boolean
           estoque_consumido?: number
           estoque_item_id?: string | null
+          fluxo_continuo?: boolean
           hora_entrada?: string
           id?: string
           largura?: number
@@ -560,6 +563,7 @@ export type Database = {
           prioridade?: string
           processo?: string
           quantidade?: number
+          quantidade_acabada?: number
           quantidade_impressa?: number
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string
@@ -578,6 +582,7 @@ export type Database = {
           estoque_baixado?: boolean
           estoque_consumido?: number
           estoque_item_id?: string | null
+          fluxo_continuo?: boolean
           hora_entrada?: string
           id?: string
           largura?: number
@@ -596,6 +601,7 @@ export type Database = {
           prioridade?: string
           processo?: string
           quantidade?: number
+          quantidade_acabada?: number
           quantidade_impressa?: number
           status?: Database["public"]["Enums"]["servico_status"]
           updated_at?: string

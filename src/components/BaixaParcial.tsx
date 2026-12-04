@@ -22,6 +22,7 @@ export function Progresso({ s, compacto = false }: { s: Servico; compacto?: bool
       <p className="num text-[11px] text-muted-foreground">
         {feito.toLocaleString("pt-BR")} / {total.toLocaleString("pt-BR")} impressos ({pct}%)
       </p>
+      {s.processo !== "recorte" && <p className="num text-[11px] text-muted-foreground">{s.quantidade_acabada} / {total} acabados · {Math.max(0, feito - s.quantidade_acabada)} disponíveis p/ acabamento</p>}
     </div>
   );
 }
@@ -46,6 +47,7 @@ export function BaixaParcialDialog({ s, onClose }: { s: Servico | null; onClose:
       if (!s) return false;
       const informado = modo === "somar" ? qtd : novoCorrigido;
       const novo = calcularImpressao(modo, feito, total, informado, obs);
+      if (novo < s.quantidade_acabada) throw new Error("Corrija primeiro o acabamento: há peças já acabadas acima desse total.");
       const { error } = await supabase.rpc("acao_impressor", {
         _servico: s.id, _acao: modo, _versao: s.updated_at,
         _quantidade: informado, _motivo: obs.trim(),

@@ -14,3 +14,4 @@
 - Printing-panel writes use authenticated row-locked RPCs with version checks and atomic audit entries; counters or stage reversals never automatically refund physically consumed material.
 - Full-order deletion resolves all order items server-side with administrator authorization and an expected count; UI filters must never limit the deletion scope.
 - Live sync: one app-wide realtime subscription in AppShell (src/lib/tempo-real.ts) with debounced query invalidation; avoids per-page channels and refetch bursts.
+- Continuous production projects one service into printing and finishing columns using separate counters; finishing writes use the version-checked production RPC, never duplicate stock or billing, and cannot exceed printed units. Legacy orders adopt the guarded workflow on quantity registration.

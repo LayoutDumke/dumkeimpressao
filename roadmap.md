@@ -8,6 +8,11 @@
 - [x] Verificar fluxo autenticado, concorrência, estoque e exclusão com retrabalho; 18 testes aprovados e registros temporários removidos.
 
 ## Próximas etapas solicitadas (após a primeira)
+## Pedido atual — produção contínua
+- [ ] Liberar peças impressas no acabamento sem dividir serviços, estoque ou faturamento.
+- [ ] Registrar e corrigir acabamento parcial com histórico, limites e concorrência protegidos.
+- [ ] Testar pedido de 6 cartazes em impressão/acabamento simultâneos e conclusão integral.
+
 3. [x] Sincronização em tempo real do quadro e painel.
 4. [x] Impressão profissional de OS completa, miniaturas e QR Code.
 5. [x] Validação e alteração/desvinculação do número de OS.

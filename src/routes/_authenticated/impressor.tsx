@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Play, Printer, CheckCircle2, FileDown, ListPlus, Undo2, Pause, PlayCircle } from "lucide-react";
 import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
 import { ETAPA_ANTERIOR } from "@/lib/impressao";
+import { apareceNaColuna, saldoAcabamento } from "@/lib/fluxo-continuo";
+import { AcabamentoParcialDialog } from "@/components/AcabamentoParcial";
 
 export const Route = createFileRoute("/_authenticated/impressor")({
   head: () => ({
@@ -37,6 +39,7 @@ function Impressor() {
   const [baixa, setBaixa] = useState<Servico | null>(null);
   const [obs, setObs] = useState("");
   const [parcial, setParcial] = useState<Servico | null>(null);
+  const [acabamento, setAcabamento] = useState<Servico | null>(null);
   const [pausar, setPausar] = useState<Servico | null>(null);
   const [motivoPausa, setMotivoPausa] = useState("");
   const [retorno, setRetorno] = useState<Servico | null>(null);
@@ -114,7 +117,7 @@ function Impressor() {
   }
 
   const todos = (servicos ?? []).filter((s) => s.processo !== "recorte");
-  const ativos = todos.filter((s) => ATIVOS.includes(s.status) && (filtro === "todos" || s.status === filtro));
+  const ativos = todos.filter((s) => ATIVOS.includes(s.status) && (filtro === "todos" || apareceNaColuna(s, filtro)));
   const pendentes = todos.filter((s) => s.status === "entrada");
   const finalizados = todos.filter((s) => s.status === "conferencia").slice(0, 8);
 
@@ -135,7 +138,7 @@ function Impressor() {
               className={`h-auto flex-col items-start gap-0 p-4 text-left whitespace-normal ${filtro === st ? "ring-2 ring-primary" : ""}`}
             >
               <p className="label-caps flex items-center gap-2"><span className={`size-2 rounded-full ${info.dot}`} />{info.label}</p>
-              <p className="num mt-1 text-3xl font-bold">{todos.filter((s) => s.status === st).length}</p>
+              <p className="num mt-1 text-3xl font-bold">{todos.filter((s) => apareceNaColuna(s, st)).length}</p>
             </Button>
           );
         })}
@@ -188,7 +191,8 @@ function Impressor() {
                     Enviar p/ acabamento
                   </Button>
                 )}
-                <Button size="sm" variant="outline" disabled={s.pausado || mudar.isPending || pausa.isPending} className="border-st-entregue/50 text-st-entregue" onClick={() => setBaixa(s)}>
+                {(saldoAcabamento(s) > 0 || s.quantidade_acabada > 0) && <Button size="sm" variant="secondary" onClick={() => setAcabamento(s)}>Registrar acabamento ({saldoAcabamento(s)} disponíveis)</Button>}
+                <Button size="sm" variant="outline" disabled={s.pausado || mudar.isPending || pausa.isPending || (s.fluxo_continuo && s.quantidade_acabada < s.quantidade)} className="border-st-entregue/50 text-st-entregue" onClick={() => setBaixa(s)}>
                   <CheckCircle2 className="mr-1 size-4" /> Dar baixa
                 </Button>
                 {s.pausado ? (
@@ -229,6 +233,7 @@ function Impressor() {
                   <span className="min-w-0">#{s.numero_pedido} · {s.clientes?.nome}</span>
                   <div className="flex shrink-0 gap-1">
                     <Button size="sm" variant="ghost" aria-label={`Ajustar impressão do pedido ${s.numero_pedido}`} onClick={() => setParcial(s)}><ListPlus className="size-4" /></Button>
+                    {s.fluxo_continuo && <Button size="sm" variant="ghost" aria-label={`Corrigir acabamento do pedido ${s.numero_pedido}`} onClick={() => setAcabamento(s)}><CheckCircle2 className="size-4" /></Button>}
                     <Button size="sm" variant="outline" onClick={() => setRetorno(s)}><Undo2 className="mr-1 size-3" /> Reabrir</Button>
                   </div>
                 </li>
@@ -252,6 +257,7 @@ function Impressor() {
       </div>
 
       <BaixaParcialDialog s={parcial} onClose={() => setParcial(null)} />
+      {acabamento && <AcabamentoParcialDialog key={acabamento.id} s={acabamento} onClose={() => setAcabamento(null)} />}
       <Dialog open={!!retorno} onOpenChange={(v) => { if (!v) { setRetorno(null); setMotivoRetorno(""); } }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Voltar etapa — Pedido #{retorno?.numero_pedido}</DialogTitle></DialogHeader>

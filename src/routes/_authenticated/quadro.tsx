@@ -1,6 +1,8 @@
 import { Retrabalho } from "@/components/Retrabalho";
 import { PreviewThumb } from "@/components/PreviewThumb";
 import { BaixaParcialDialog, Progresso } from "@/components/BaixaParcial";
+import { AcabamentoParcialDialog } from "@/components/AcabamentoParcial";
+import { apareceNaColuna, saldoAcabamento } from "@/lib/fluxo-continuo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight, GripVertical, ListPlus } from "lucide-react";
+import { ArrowRight, GripVertical, ListPlus, Scissors } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/quadro")({
   head: () => ({
@@ -65,6 +67,7 @@ function Quadro() {
   const [todosEntregues, setTodosEntregues] = useState(false);
   const [destaqueOS, setDestaqueOS] = useState<string | null>(null);
   const [parcial, setParcial] = useState<Servico | null>(null);
+  const [acabamento, setAcabamento] = useState<Servico | null>(null);
 
   const porOS = useMemo(() => {
     const m = new Map<string, Servico[]>();
@@ -94,7 +97,7 @@ function Quadro() {
     return KANBAN_STATUS.map((st) => ({
       status: st,
       itens: lista
-        .filter((s) => s.status === st)
+        .filter((s) => apareceNaColuna(s, st))
         .sort((a, b) => {
           const p =
             PESO_PRIORIDADE[(a.prioridade as Prioridade) ?? "normal"] -
@@ -107,16 +110,22 @@ function Quadro() {
 
   const mover = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: Status }) => {
-      const patch: { status: Status; data_entrega?: string } = { status };
-      if (status === "entregue") patch.data_entrega = hojeISO();
-      const { error } = await supabase.from("servicos").update(patch).eq("id", id);
-      if (error) throw error;
+      const s = servicos?.find((item) => item.id === id);
+      if (!s) throw new Error("Pedido não encontrado.");
+      if (status === "acabamento" && s.processo !== "recorte" && saldoAcabamento(s) > 0) {
+        setAcabamento(s);
+        return;
+      }
+      const { error } = await supabase.rpc("acao_impressor", { _servico: id, _acao: "mover", _versao: s.updated_at, _status: status });
+      if (error) throw new Error(error.message);
     },
     onSuccess: (_d, v) => {
-      toast.success(`Pedido movido para ${statusLabel(v.status)}`);
+      if (v.status !== "acabamento") toast.success(`Pedido movido para ${statusLabel(v.status)}`);
       queryClient.invalidateQueries({ queryKey: ["servicos"] });
+      queryClient.invalidateQueries({ queryKey: ["baixas"] });
+      queryClient.invalidateQueries({ queryKey: ["historico"] });
     },
-    onError: () => toast.error("Não foi possível mover o pedido."),
+    onError: (e: Error) => { toast.error(e.message); queryClient.invalidateQueries({ queryKey: ["servicos"] }); },
   });
 
   function soltar(status: Status) {
@@ -144,9 +153,6 @@ function Quadro() {
       <header>
         <span className="label-caps">Fluxo da produção</span>
         <h1 className="font-display text-3xl font-extrabold">Quadro de produção</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Arraste os cartões ou use a seta para avançar a etapa.
-        </p>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -185,7 +191,11 @@ function Quadro() {
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {colunas.map((col) => {
           const info = statusInfo(col.status);
-          const area = col.itens.reduce((t, s) => t + Number(s.area ?? 0), 0);
+          const area = col.itens.reduce((t, s) => {
+            const unidades = s.processo !== "recorte" && col.status === "acabamento" ? saldoAcabamento(s)
+              : s.processo !== "recorte" && col.status === "arte" ? Math.max(0, s.quantidade - s.quantidade_impressa) : s.quantidade;
+            return t + Number(s.area ?? 0) * unidades / Math.max(1, s.quantidade);
+          }, 0);
           const idx = KANBAN_STATUS.indexOf(col.status);
           const proximo = KANBAN_STATUS[idx + 1];
           return (
@@ -219,9 +229,13 @@ function Quadro() {
                   const multi = os && os.length > 1;
                   const prontos = os?.filter((x) => x.status === "conferencia" || x.status === "entregue").length ?? 0;
                   const destacado = destaqueOS && String(s.numero_os) === destaqueOS;
+                  const espelho = col.status === "acabamento" && s.status === "arte";
+                  const podeAcabar = s.processo !== "recorte" && col.status === "acabamento";
                   return (
                     <article
                       key={s.id}
+                      data-servico={s.id}
+                      data-etapa={col.status}
                       draggable
                       onDragStart={() => setArrastando(s.id)}
                       onDragEnd={() => setArrastando(null)}
@@ -231,7 +245,7 @@ function Quadro() {
                         s.prioridade && s.prioridade !== "normal"
                           ? `border-l-4 ${prioridadeInfo(s.prioridade).borda}`
                           : ""
-                      } ${arrastando === s.id ? "opacity-50" : ""}`}
+                      } ${espelho ? "border-dashed" : ""} ${arrastando === s.id ? "opacity-50" : ""}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <Link
@@ -257,18 +271,21 @@ function Quadro() {
                         {materialLabel(s.material, s.material_outro)} ·{" "}
                         <span className="num">{fmtNum(Number(s.area ?? 0))} m²</span> · {s.quantidade} un
                       </p>
+                      {s.processo !== "recorte" && col.status === "arte" && <p className="mt-2 text-xs font-semibold">{Math.max(0, s.quantidade - s.quantidade_impressa)} por imprimir</p>}
+                      {podeAcabar && <p className="mt-2 text-xs font-semibold text-primary">{saldoAcabamento(s)} disponíveis p/ acabamento{espelho ? " · impressão em andamento" : ""}</p>}
                       {multi && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => setDestaqueOS((d) => (d === String(s.numero_os) ? null : String(s.numero_os)))}
-                          className="mt-1 text-left text-[11px] text-muted-foreground hover:text-primary"
+                          className="mt-1 h-auto max-w-full whitespace-normal px-0 text-left text-[11px] text-muted-foreground hover:text-primary"
                           title="Destacar os outros itens desta OS"
                         >
-                          OS {s.numero_os} · Item {os!.findIndex((x) => x.id === s.id) + 1} de {os!.length}
+                          OS {s.numero_os} · Item {(os?.findIndex((x) => x.id === s.id) ?? 0) + 1} de {os?.length}
                           {(s.status === "conferencia" || s.status === "entregue")
-                            ? prontos === os!.length ? " · OS completa" : ` · aguardando ${os!.length - prontos}`
+                            ? prontos === os?.length ? " · OS completa" : ` · aguardando ${(os?.length ?? 0) - prontos}`
                             : ""}
-                        </button>
+                        </Button>
                       )}
                       <div className="mt-2"><Progresso s={s} compacto /></div>
                       <Retrabalho s={s} compacto />
@@ -281,13 +298,14 @@ function Quadro() {
                           <span className="num text-[11px] text-muted-foreground">{fmtData(s.previsao_entrega)}</span>
                         )}
                         <div className="flex gap-1">
-                          {(s.status === "entrada" || s.status === "arte") && (s.quantidade_impressa ?? 0) < (s.quantidade ?? 0) && (
-                            <Button size="icon" variant="ghost" className="size-7" title="Registrar impressão" onClick={() => setParcial(s)}>
+                          {col.status !== "acabamento" && s.processo !== "recorte" && (s.status === "entrada" || s.status === "arte") && s.quantidade_impressa < s.quantidade && (
+                            <Button size="icon" variant="ghost" className="size-7" title="Registrar impressão" aria-label="Registrar impressão" disabled={s.pausado || mover.isPending} onClick={() => setParcial(s)}>
                               <ListPlus className="size-4" />
                             </Button>
                           )}
-                          {proximo && (
-                            <Button size="icon" variant="ghost" className="size-7" title={`Avançar para ${statusLabel(proximo)}`} onClick={() => mover.mutate({ id: s.id, status: proximo })}>
+                          {podeAcabar && <Button size="icon" variant="default" className="size-7" title="Registrar acabamento" aria-label="Registrar acabamento" onClick={() => setAcabamento(s)}><Scissors className="size-4" /></Button>}
+                          {proximo && !podeAcabar && (
+                            <Button size="icon" variant="ghost" className="size-7" disabled={s.pausado || mover.isPending} title={`Avançar para ${statusLabel(proximo)}`} aria-label={`Avançar para ${statusLabel(proximo)}`} onClick={() => mover.mutate({ id: s.id, status: proximo })}>
                               <ArrowRight className="size-4" />
                             </Button>
                           )}
@@ -310,6 +328,7 @@ function Quadro() {
         })}
       </div>
       <BaixaParcialDialog s={parcial} onClose={() => setParcial(null)} />
+      {acabamento && <AcabamentoParcialDialog key={acabamento.id} s={acabamento} onClose={() => setAcabamento(null)} />}
     </div>
   );
 }

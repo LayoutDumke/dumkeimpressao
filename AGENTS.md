@@ -15,3 +15,5 @@
 - Full-order deletion resolves all order items server-side with administrator authorization and an expected count; UI filters must never limit the deletion scope.
 - Live sync: one app-wide realtime subscription in AppShell (src/lib/tempo-real.ts) with debounced query invalidation; avoids per-page channels and refetch bursts.
 - Continuous production projects one service into printing and finishing columns using separate counters; finishing writes use the version-checked production RPC, never duplicate stock or billing, and cannot exceed printed units. Legacy orders adopt the guarded workflow on quantity registration.
+- OS validation accepts external positive integer numbers and only uses existing orders for grouping warnings; the optional browser-local prefix is a suggestion, not an automatic sequence.
+- Photo order extraction runs in an authenticated server function with streamed structured AI output and runtime validation; users apply and review one item at a time before the normal save path, never auto-create orders or alter production counters.

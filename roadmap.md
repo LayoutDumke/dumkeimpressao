@@ -21,3 +21,7 @@
 8. Confirmações padronizadas nos demais diálogos.
 9. Central de alertas de prazo, retrabalho e estoque.
 10. Ações em lote na tabela de serviços.
+## Pedido atual — OS externas e cadastro por foto
+- [x] Aceitar criação e edição de OS externas, com prefixo sugerido configurável neste navegador.
+- [x] Capturar foto ou selecionar imagem da ordem e extrair dados para revisão antes do cadastro.
+- [x] Testar validação (11 testes), leitura real de imagem, cadastro/edição autenticados e persistência do prefixo; remover dados temporários.

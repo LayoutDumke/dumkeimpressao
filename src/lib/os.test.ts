@@ -7,7 +7,11 @@ const itens = [
 ];
 
 describe("validarOS", () => {
-  it("rejeita OS que não existe", () => expect(validarOS("99", itens, undefined, "c1").tipo).toBe("inexistente"));
+  it("aceita cadastrar OS externa 67110393", () => expect(validarOS("67110393", itens, undefined, "c1").tipo).toBe("nova"));
+  it("aceita alterar um serviço para outra OS externa", () => expect(validarOS("67110394", itens, "a", "c1", 10).tipo).toBe("nova"));
+  it("não obriga prefixo 6711", () => expect(validarOS("123456", itens, undefined, "c1").tipo).toBe("nova"));
+  it("mantém geração automática em branco", () => expect(validarOS("", itens, undefined, "c1").tipo).toBe("vazio"));
+  it("rejeita formato exponencial", () => expect(validarOS("6e7", itens, undefined, "c1").tipo).toBe("invalido"));
   it("rejeita número inválido", () => expect(validarOS("-3", itens, undefined, "c1").tipo).toBe("invalido"));
   it("aceita OS existente do mesmo cliente", () => expect(validarOS("10", itens, undefined, "c1")).toMatchObject({ tipo: "ok", outroCliente: false }));
   it("avisa quando a OS é de outro cliente", () => expect(validarOS("11", itens, undefined, "c1")).toMatchObject({ tipo: "ok", outroCliente: true }));

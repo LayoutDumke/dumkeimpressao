@@ -24,8 +24,10 @@ import {
 } from "@/components/ui/select";
 import { useClientes, useMaquinas, useOperadores, useServicos, type Servico } from "@/lib/dados";
 import { validarOS } from "@/lib/os";
+import { camposFoto } from "@/lib/ordem-foto";
+import { OrdemPorFoto } from "@/components/OrdemPorFoto";
 import { MATERIAIS, PROCESSOS, calcBobina, type Processo, PRIORIDADES, STATUS_LIST, fmtNum, hojeISO, type Material, type Prioridade, type Status } from "@/lib/dominio";
-import { Loader2, Upload, ImageIcon } from "lucide-react";
+import { Loader2, Upload, ImageIcon, Settings2 } from "lucide-react";
 import { usePreviewUrl } from "@/components/PreviewThumb";
 
 const usoOk = (uso: string | null | undefined, processo: Processo) =>
@@ -117,6 +119,12 @@ export function ServicoDialog({
   const [form, setForm] = useState<FormState>(vazio);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [maisUm, setMaisUm] = useState(false);
+  const [lendoFoto, setLendoFoto] = useState(false);
+  const [prefixo, setPrefixo] = useState("6711");
+  const [configPrefixo, setConfigPrefixo] = useState(false);
+  useEffect(() => {
+    try { setPrefixo(localStorage.getItem("dumke-prefixo-os") ?? "6711"); } catch { /* Preferência opcional. */ }
+  }, []);
   const { data: todosServicos } = useServicos();
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [previewRemovido, setPreviewRemovido] = useState(false);
@@ -184,7 +192,7 @@ export function ServicoDialog({
 
   const salvar = useMutation({
     mutationFn: async () => {
-      if (valOS.tipo === "invalido" || valOS.tipo === "inexistente") throw new Error(valOS.msg);
+      if (valOS.tipo === "invalido") throw new Error(valOS.msg);
       const nomeCli = clienteTexto.trim();
       if (!nomeCli) throw new Error("Informe o cliente");
       if (nomeCli.length > 120) throw new Error("Nome do cliente muito longo");
@@ -238,7 +246,7 @@ export function ServicoDialog({
       const payload = {
         cliente_id: v.cliente_id,
         vendedor: form.vendedor.trim() || null,
-        ...(form.numero_os ? { numero_os: Number(form.numero_os) } : {}),
+        ...(form.numero_os.trim() ? { numero_os: Number(form.numero_os.trim()) } : {}),
         data_entrada: form.data_entrada,
         hora_entrada: form.hora_entrada,
         previsao_entrega: form.previsao_entrega || null,
@@ -279,7 +287,7 @@ export function ServicoDialog({
         if (error) throw error;
         return novo?.numero_os ?? null;
       }
-      return servico?.numero_os ?? null;
+      return form.numero_os.trim() ? Number(form.numero_os.trim()) : servico?.numero_os ?? null;
     },
     onSuccess: (os) => {
       toast.success(servico ? "Pedido atualizado" : "Pedido cadastrado");
@@ -303,7 +311,7 @@ export function ServicoDialog({
   }
 
   return (
-    <Dialog open={aberto} onOpenChange={onOpenChange}>
+    <Dialog open={aberto} onOpenChange={(valor) => { if (!lendoFoto && !salvar.isPending) onOpenChange(valor); }}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-display">
@@ -313,6 +321,12 @@ export function ServicoDialog({
             Preencha os dados do serviço. A área em m² é calculada automaticamente.
           </DialogDescription>
         </DialogHeader>
+
+        {!servico && <OrdemPorFoto onOcupado={setLendoFoto} onAplicar={(ordem, item) => {
+          setClienteTexto(ordem.cliente ?? "");
+          setForm((anterior) => ({ ...anterior, ...camposFoto(ordem, item), cliente_id: "", estoque_item_id: "", status: "entrada", prioridade: "normal" }));
+          toast.info("Dados preenchidos. Confira medidas, quantidade e valor antes de cadastrar.");
+        }} />}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
@@ -342,10 +356,24 @@ export function ServicoDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="numero_os">Nº da OS</Label>
-            <Input id="numero_os" type="number" value={form.numero_os} onChange={(e) => set("numero_os", e.target.value)} placeholder={servico?.numero_os ? "Em branco = nova OS própria" : "Automático (nova OS)"} />
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="numero_os">Nº da OS</Label>
+              <Button type="button" variant="ghost" size="icon" aria-label="Configurar prefixo da OS" title="Configurar prefixo da OS" onClick={() => setConfigPrefixo((v) => !v)}><Settings2 className="size-4" /></Button>
+            </div>
+            <Input id="numero_os" inputMode="numeric" value={form.numero_os} onChange={(e) => set("numero_os", e.target.value)} placeholder={prefixo ? `Ex.: ${prefixo}0393` : "Número da ordem externa"} />
+            {prefixo && !form.numero_os && <Button type="button" size="sm" variant="ghost" onClick={() => { set("numero_os", prefixo); document.getElementById("numero_os")?.focus(); }}>Usar prefixo {prefixo}</Button>}
+            {configPrefixo && <div className="space-y-2 border-l-2 border-primary pl-3">
+              <Label htmlFor="prefixo-os">Prefixo sugerido</Label>
+              <Input id="prefixo-os" inputMode="numeric" maxLength={9} value={prefixo} onChange={(e) => setPrefixo(e.target.value.replace(/\D/g, ""))} />
+              <Button type="button" size="sm" variant="outline" onClick={() => {
+                try { localStorage.setItem("dumke-prefixo-os", prefixo); setConfigPrefixo(false); toast.success("Prefixo salvo neste navegador"); } catch { toast.error("Não foi possível salvar a preferência neste navegador."); }
+              }}>Salvar prefixo</Button>
+              <p className="text-xs text-muted-foreground">Opcional, salvo neste navegador. Não limita números externos nem altera a sequência automática.</p>
+            </div>}
             {valOS.tipo === "ok" && <p className={`text-xs ${valOS.outroCliente ? "text-st-acabamento" : "text-muted-foreground"}`}>{valOS.msg}{valOS.outroCliente ? " · atenção: esta OS é de outro cliente" : ""}</p>}
-            {(valOS.tipo === "invalido" || valOS.tipo === "inexistente") && <p className="text-xs text-destructive">{valOS.msg}</p>}
+            {valOS.tipo === "nova" && <p className="text-xs text-muted-foreground">{valOS.msg}</p>}
+            {valOS.tipo === "invalido" && <p className="text-xs text-destructive">{valOS.msg}</p>}
+            {valOS.tipo === "vazio" && !servico && <p className="text-xs text-muted-foreground">Em branco: gerar número automaticamente.</p>}
             {valOS.tipo === "vazio" && servico?.numero_os && <p className="text-xs text-muted-foreground">Ao salvar, este item sai da OS {servico.numero_os} e recebe um número novo.</p>}
           </div>
           <div className="space-y-2">
@@ -602,12 +630,12 @@ export function ServicoDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" disabled={salvar.isPending || lendoFoto} onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button
             variant="secondary"
-            disabled={salvar.isPending}
+            disabled={salvar.isPending || lendoFoto}
             onClick={() => {
               setMaisUm(true);
               salvar.mutate();
@@ -615,7 +643,7 @@ export function ServicoDialog({
           >
             Salvar e adicionar mais serviços
           </Button>
-          <Button onClick={() => { setMaisUm(false); salvar.mutate(); }} disabled={salvar.isPending} className="font-display tracking-wide">
+          <Button onClick={() => { setMaisUm(false); salvar.mutate(); }} disabled={salvar.isPending || lendoFoto} className="font-display tracking-wide">
             {salvar.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             {servico ? "Salvar alterações" : "Cadastrar pedido"}
           </Button>
